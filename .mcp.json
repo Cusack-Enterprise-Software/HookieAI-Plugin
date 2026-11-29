@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "hookie": {
+      "type": "http",
+      "url": "https://app.hookie.ai/mcp"
+    }
+  }
+}

@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0 (2026-11-29)
+
+First release.
+
+- Connects to the hosted Hookie MCP server at `https://app.hookie.ai/mcp`. Each person signs in with their own
+  Hookie account; the plugin stores no token.
+- Commands: `/hookie:setup`, `/hookie:status`, `/hookie:sync`.
+- Skills: `hookie-context` and `agentic-context`.
+- Hooks: project context at session start, a secret guard on `agentic-context/`, memory capture around
+  compaction, and a once-per-session reminder to keep `agentic-context/` current.
+- Templates: an `agentic-context/` scaffold, the `CLAUDE.md` / `AGENTS.md` managed block, and a GitHub Actions
+  check for `agentic-context/`.
+- The repository is also a one-plugin marketplace named `hookie`.
