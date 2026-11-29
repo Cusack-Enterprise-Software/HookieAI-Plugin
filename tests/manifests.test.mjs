@@ -14,7 +14,7 @@ test("plugin.json parses and has the required fields", () => {
   assert.equal(p.author?.name, "Hookie");
   assert.equal(p.homepage, "https://hookie.ai");
   assert.equal(p.repository, "https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin");
-  assert.equal(p.license, "MIT");
+  assert.equal(p.license, "Apache-2.0");
   assert.ok(p.description);
   assert.equal(read("package.json").version, p.version);
 });

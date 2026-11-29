@@ -9,7 +9,7 @@
   },
   "homepage": "https://hookie.ai",
   "repository": "https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin",
-  "license": "MIT",
+  "license": "Apache-2.0",
   "keywords": [
     "hookie",
     "mcp",

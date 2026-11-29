@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Licensed under the Apache License 2.0 (was MIT), with a NOTICE file.
 - Memory capture text follows Hookie's new default (hookie-ai #698): what `extract_memories` finds is saved
   straight away unless the project is set to review.
 
