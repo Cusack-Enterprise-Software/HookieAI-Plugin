@@ -110,7 +110,7 @@ Claude as a request it can act on. So capture happens in two steps:
    `extract_memories` with the session's conversation (and the path of the full transcript file), then removes the
    marker. If that did not happen, the **Stop** hook asks once at the end of the turn.
 
-`extract_memories` returns proposals. By default they wait for you to approve them in the Hookie console.
+`extract_memories` saves what it finds straight away by default. A project set to review under **Settings → Automatic memory capture** keeps them as proposals that wait for you to approve them in the Hookie console.
 
 Notes:
 
