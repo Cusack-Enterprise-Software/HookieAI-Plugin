@@ -1,0 +1,134 @@
+// Shared helpers for the Hookie plugin's hooks. No dependencies.
+//
+// Every hook is defensive: a hook that cannot read its input, finds something
+// unexpected or throws exits 0 with no output, so a broken hook never blocks
+// the person using Claude.
+import { readFileSync, existsSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+
+/** Read all of stdin and parse it as JSON. Returns {} when there is nothing usable. */
+export function readInput() {
+  try {
+    const raw = readFileSync(0, "utf8");
+    if (!raw.trim()) return {};
+    const v = JSON.parse(raw);
+    return v && typeof v === "object" ? v : {};
+  } catch {
+    return {};
+  }
+}
+
+/** The project directory: CLAUDE_PROJECT_DIR, then the hook input's cwd, then process.cwd(). */
+export function projectDir(input = {}) {
+  const d = process.env.CLAUDE_PROJECT_DIR || (typeof input.cwd === "string" && input.cwd) || process.cwd();
+  return resolve(d);
+}
+
+const SAFE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/;
+
+/**
+ * Read .hookie/project.json. Returns null when it is missing or malformed.
+ * Values are checked against a narrow character set because they are placed
+ * in Claude's context: a hand-edited file must not be able to inject text.
+ */
+export function readProject(dir) {
+  try {
+    const p = join(dir, ".hookie", "project.json");
+    if (!existsSync(p)) return null;
+    const j = JSON.parse(readFileSync(p, "utf8"));
+    if (!j || typeof j !== "object") return null;
+    const id = typeof j.project_id === "string" && SAFE.test(j.project_id) ? j.project_id : null;
+    if (!id) return null;
+    const slug = typeof j.project_slug === "string" && SAFE.test(j.project_slug) ? j.project_slug : id;
+    const workspace = typeof j.workspace === "string" && SAFE.test(j.workspace) ? j.workspace : null;
+    const url =
+      typeof j.console_url === "string" && /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[\w\-./#%?=&~]*)?$/.test(j.console_url)
+        ? j.console_url
+        : null;
+    return { project_id: id, project_slug: slug, workspace, console_url: url };
+  } catch {
+    return null;
+  }
+}
+
+/** A session id made safe for a file name, or null. */
+export function safeSessionId(input = {}) {
+  const s = input.session_id;
+  if (typeof s !== "string" || !s) return null;
+  const clean = s.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 128);
+  return clean || null;
+}
+
+/** Where the plugin keeps per-session markers: outside the repository, in the OS temp dir. */
+export function stateDir() {
+  const d = process.env.HOOKIE_PLUGIN_STATE_DIR || join(tmpdir(), "hookie-plugin");
+  mkdirSync(d, { recursive: true });
+  return d;
+}
+
+export function markerPath(sessionId, kind) {
+  return join(stateDir(), `${sessionId}.${kind}`);
+}
+
+export function hasMarker(sessionId, kind) {
+  try {
+    return existsSync(markerPath(sessionId, kind));
+  } catch {
+    return false;
+  }
+}
+
+export function setMarker(sessionId, kind, body = "") {
+  try {
+    writeFileSync(markerPath(sessionId, kind), body || new Date().toISOString());
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function clearMarker(sessionId, kind) {
+  try {
+    rmSync(markerPath(sessionId, kind), { force: true });
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Print one JSON object and exit 0. */
+export function emit(obj) {
+  process.stdout.write(JSON.stringify(obj));
+  process.exit(0);
+}
+
+/** Run a hook body; any thrown error ends the hook silently with exit 0. */
+export function guard(fn) {
+  try {
+    fn();
+  } catch {
+    /* a broken hook must never block the user */
+  }
+  process.exit(0);
+}
+
+/** An env var set to 0, false, off or no turns a hook off. */
+export function disabled(name) {
+  const v = (process.env[name] || "").trim().toLowerCase();
+  return v === "0" || v === "false" || v === "off" || v === "no";
+}
+
+/** Text Claude is told about a pending memory capture. */
+export function captureInstruction(project, transcriptPath) {
+  const where =
+    typeof transcriptPath === "string" && transcriptPath
+      ? ` The full transcript is at ${JSON.stringify(transcriptPath)} (JSON lines); use it if the conversation you can see has been summarised.`
+      : "";
+  return (
+    `Call the Hookie MCP tool extract_memories with project_id ${JSON.stringify(project.project_id)}, client "claude-code" ` +
+    `and transcript set to this session's conversation as plain text, oldest first (the user's messages and your replies, ` +
+    `at most 300,000 characters; Hookie reads the last 20,000).${where} ` +
+    `Leave out anything that looks like a secret. Hookie keeps the result as proposals for the user to approve in the console. ` +
+    `If the Hookie tools are not connected or the call fails, say so in one line and carry on.`
+  );
+}

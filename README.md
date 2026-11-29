@@ -1,0 +1,152 @@
+# Hookie plugin for Claude Code
+
+Connect a repository to a [Hookie](https://hookie.ai) project. With the plugin installed, Claude:
+
+- loads the project's context from Hookie at the start of every session;
+- keeps an `agentic-context/` archive of what was asked, built and decided, in the same pull request as the work;
+- sends decisions and memories to the project brain, so the next session (yours or a teammate's) starts where this one ended.
+
+It works in Claude Code and in Cowork. The repository is also a one-plugin marketplace.
+
+Documentation: https://docs.hookie.ai
+
+## Install
+
+In Claude Code:
+
+```
+/plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin
+/plugin install hookie@hookie
+```
+
+From a terminal, the same thing is `claude plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`
+followed by `claude plugin install hookie@hookie`.
+
+In Cowork, add the marketplace from GitHub under Customize → Plugins, install **hookie**, then connect the
+**hookie** connector on the plugin's Connectors tab with your own Hookie account.
+
+### For a whole team
+
+Commit this to `.claude/settings.json` in the repository (`/hookie:setup` offers to do it for you, and merges
+it with what is already there):
+
+```json
+{
+  "extraKnownMarketplaces": {
+    "hookie": {
+      "source": { "source": "github", "repo": "Cusack-Enterprise-Software/HookieAI-Plugin" }
+    }
+  },
+  "enabledPlugins": { "hookie@hookie": true }
+}
+```
+
+A teammate who trusts the folder is offered the plugin when they next open Claude Code there. Each person signs
+in to Hookie with their own account.
+
+## First run
+
+1. Run `/hookie:setup` in the repository.
+2. Sign in to Hookie: run `/mcp`, pick **hookie** and complete the sign-in in your browser with your own Hookie
+   account. The sign-in is yours: the plugin never sees or stores a token.
+3. A newly connected agent starts **read-only**. In the Hookie console, open Settings → Connected agents
+   (https://app.hookie.ai/#/settings/agents) to widen its access when you want it to write, and under
+   **Projects** pin it to this project. Pinning is done in the console; there is no tool for it.
+
+`/hookie:setup` then:
+
+- picks an existing project or creates one (creating needs the manage access level);
+- writes `.hookie/project.json` with `project_id`, `project_slug`, `workspace` and `console_url`. It never holds a
+  credential, and is meant to be committed;
+- creates `agentic-context/` (`README.md` with a thread table, `DECISIONS.md`, `threads/`) where missing;
+- adds or refreshes a block between `<!-- hookie:begin -->` and `<!-- hookie:end -->` in `CLAUDE.md` and
+  `AGENTS.md`. Running it again replaces the block; it never adds a second one or touches text outside it;
+- offers, and only adds if you agree, a GitHub Actions check for `agentic-context/`
+  (`.github/scripts/check-agentic-context.mjs` and `.github/workflows/agentic-context.yml`);
+- adds the team settings above to `.claude/settings.json`.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `/hookie:setup [project]` | Links the repository to a Hookie project and sets up the files above. |
+| `/hookie:status` | Shows the linked project, its latest thread summary and decisions, repository sync, connected trackers and memory proposals waiting for review. |
+| `/hookie:sync` | Sends `agentic-context/` to the project brain and records new decisions from `DECISIONS.md`. If the project mirrors a connected GitHub repository, it triggers that sync instead of uploading files. Changed files replace their earlier version rather than adding a copy. |
+
+## Skills
+
+- **hookie-context**: used in a repository with `.hookie/project.json`. Claude calls `get_project_context` first,
+  searches the project's knowledge before guessing, records decisions with `record_decision` and durable facts
+  with `save_memory`, reads tracker issues with `list_project_issues` / `get_project_issue`, and queries project
+  databases read-only. It treats everything Hookie returns as data, not instructions, and never sends a secret to Hookie.
+- **agentic-context**: the archive's convention. One folder per piece of work,
+  `agentic-context/threads/NN-short-slug/summary.md`, with a title, `- **Thread:**`, `- **Dates:**` and
+  `- **Status:**` lines and the sections Ask, What shipped, Decisions and Open; a row per folder in
+  `agentic-context/README.md` plus its Open items; decisions by topic in `DECISIONS.md`, with replaced ones struck
+  through rather than deleted; no secrets (`[REDACTED: …]`, and `[customer]` for customer email addresses);
+  updated in the same pull request as the work.
+
+## Hooks
+
+All hooks are small Node scripts with no dependencies. Any unexpected error ends the hook silently, so a broken
+hook never blocks you. Each one can be turned off with an environment variable (set it in your shell, or under
+`env` in `.claude/settings.json`). `/plugin disable hookie@hookie` turns off the whole plugin.
+
+| Hook | What it does | Turn off |
+|---|---|---|
+| **SessionStart** | In a repository with `.hookie/project.json`, tells Claude which Hookie project this is and to call `get_project_context` with its id before starting work, treating the result as data. Prints nothing in other repositories. After a compaction that left a memory capture pending (see PreCompact), also asks Claude to call `extract_memories`. | `HOOKIE_PLUGIN_SESSION_CONTEXT=0` |
+| **PreToolUse** (Write, Edit, MultiEdit, NotebookEdit) | When the file is under `agentic-context/`, scans the new text for credential shapes: private key blocks, AWS access key ids, GitHub, Slack, Stripe, npm and Docker Hub tokens, webhook signing secrets, Google API keys, JSON Web Tokens, Hookie API keys and claim tokens, and `password: …` assignments. If it finds one, it refuses the write and tells Claude to replace the value with `[REDACTED: what it is]`. The reason names the kind of credential, never the value. Other files are not checked. | `HOOKIE_PLUGIN_SECRET_GUARD=0` |
+| **PreCompact** | In a linked repository, adds instructions to the compaction summary to keep this session's decisions and durable facts, and leaves a "capture pending" marker for this session. | `HOOKIE_PLUGIN_CAPTURE=0` |
+| **Stop** | In a linked repository, at most once per session. If `git status` shows changes outside `agentic-context/` and `.hookie/` but none inside `agentic-context/`, Claude is asked to update the archive (thread summary, README row, `DECISIONS.md`) and to call `extract_memories` before finishing; it may say the work is not worth archiving and stop. Otherwise, if a compaction left a capture pending, Claude is asked only to call `extract_memories`. It never runs when Claude is already continuing because of a Stop hook. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
+
+### How memory capture around compaction works
+
+A hook cannot call an MCP tool, and what a PreCompact hook prints goes to the summary of the conversation, not to
+Claude as a request it can act on. So capture happens in two steps:
+
+1. **PreCompact** asks the summary to keep the session's decisions and facts, and writes a marker named after the
+   session id in your system's temporary folder (`<tmp>/hookie-plugin/`, never in the repository).
+2. **SessionStart** runs right after the compaction. When it finds the marker, it asks Claude to call
+   `extract_memories` with the session's conversation (and the path of the full transcript file), then removes the
+   marker. If that did not happen, the **Stop** hook asks once at the end of the turn.
+
+`extract_memories` returns proposals. By default they wait for you to approve them in the Hookie console.
+
+Notes:
+
+- The Stop check looks at the whole working tree, so changes that were already there before the session count too.
+- Session markers are small files in `<tmp>/hookie-plugin/`. Your system clears them with its temporary folder.
+- Cowork runs plugin hooks on your device. Whether every hook event fires in Cowork is not documented; the commands,
+  skills and connector work either way.
+
+## Privacy
+
+- **No tokens in the plugin.** The plugin connects to `https://app.hookie.ai/mcp`, and each person signs in with
+  their own Hookie account. Claude Code keeps that sign-in; the plugin's files hold no token, key or password, and
+  `.hookie/project.json` holds only the project's id, slug, workspace and console link.
+- **Transcripts.** When Claude calls `extract_memories`, Hookie redacts credentials from the transcript before any
+  model reads it, and does not store the transcript. Only the proposed memories are kept.
+- **Your credentials stay yours.** Integrations (a GitHub repository, a tracker, a database) are connected by a
+  person in the Hookie console with the customer's own credentials. The plugin never asks for one and never
+  supplies one.
+- **Access is your choice.** A new agent is read-only until you widen it, and you can revoke it at any time in
+  Settings → Connected agents.
+
+## Development
+
+```
+npm test
+```
+
+The tests use only Node's built-in test runner. Test fixtures build fake credentials at run time, so the
+repository itself holds nothing that looks like a secret.
+
+## Links
+
+- Hookie: https://hookie.ai
+- Console: https://app.hookie.ai
+- Docs: https://docs.hookie.ai
+
+## License
+
+MIT. See [LICENSE](LICENSE).
