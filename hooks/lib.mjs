@@ -128,7 +128,7 @@ export function captureInstruction(project, transcriptPath) {
     `Call the Hookie MCP tool extract_memories with project_id ${JSON.stringify(project.project_id)}, client "claude-code" ` +
     `and transcript set to this session's conversation as plain text, oldest first (the user's messages and your replies, ` +
     `at most 300,000 characters; Hookie reads the last 20,000).${where} ` +
-    `Leave out anything that looks like a secret. Hookie keeps the result as proposals for the user to approve in the console. ` +
+    `Leave out anything that looks like a secret. Depending on the project's setting, Hookie saves what it finds straight away (the default) or keeps it as proposals for the user to approve in the console; tell the user which, from the response. ` +
     `If the Hookie tools are not connected or the call fails, say so in one line and carry on.`
   );
 }

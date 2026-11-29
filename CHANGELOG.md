@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Memory capture text follows Hookie's new default (hookie-ai #698): what `extract_memories` finds is saved
+  straight away unless the project is set to review.
+
 ## 0.1.0 (2026-11-29)
 
 First release.
