@@ -44,7 +44,7 @@ test("malformed or hostile project.json: prints nothing", () => {
 test("after compaction with a pending capture: asks for extract_memories once", () => {
   const dir = makeProject();
   const state = tmp();
-  writeFileSync(join(state, "s9.pending-capture"), "x");
+  writeFileSync(join(state, "s9.pending-capture"), JSON.stringify({ project_id: "prj_test123" }));
   const input = { session_id: "s9", source: "compact", transcript_path: "/tmp/t.jsonl" };
   const r = runHook("session-start.mjs", input, { projectDir: dir, stateDir: state });
   assert.match(r.json.hookSpecificOutput.additionalContext, /extract_memories/);

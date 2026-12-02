@@ -5,7 +5,7 @@
 // also ask for the memory capture that PreCompact left pending.
 // Prints nothing when the repository is not linked.
 // Off: HOOKIE_PLUGIN_SESSION_CONTEXT=0.
-import { readInput, projectDir, readProject, safeSessionId, hasMarker, clearMarker, emit, guard, disabled, captureInstruction } from "./lib.mjs";
+import { readInput, projectDir, readProject, safeSessionId, hasPendingCapture, clearMarker, emit, guard, disabled, captureInstruction } from "./lib.mjs";
 
 guard(() => {
   if (disabled("HOOKIE_PLUGIN_SESSION_CONTEXT")) return;
@@ -23,7 +23,7 @@ guard(() => {
   ];
 
   const sid = safeSessionId(input);
-  if (input.source === "compact" && sid && hasMarker(sid, "pending-capture")) {
+  if (input.source === "compact" && sid && !disabled("HOOKIE_PLUGIN_CAPTURE") && hasPendingCapture(sid, project)) {
     parts.push(`The conversation was just compacted before its memories were sent to Hookie. ${captureInstruction(project, input.transcript_path)}`);
     clearMarker(sid, "pending-capture");
   }

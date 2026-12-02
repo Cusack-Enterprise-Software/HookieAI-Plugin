@@ -105,17 +105,20 @@ A hook cannot call an MCP tool, and what a PreCompact hook prints goes to the su
 Claude as a request it can act on. So capture happens in two steps:
 
 1. **PreCompact** asks the summary to keep the session's decisions and facts, and writes a marker named after the
-   session id in your system's temporary folder (`<tmp>/hookie-plugin/`, never in the repository).
+   session id in a private directory under your system's temporary folder.
 2. **SessionStart** runs right after the compaction. When it finds the marker, it asks Claude to call
    `extract_memories` with the session's conversation (and the path of the full transcript file), then removes the
    marker. If that did not happen, the **Stop** hook asks once at the end of the turn.
+
+Set `HOOKIE_PLUGIN_CAPTURE=0` to turn off automatic transcript capture from every hook. The Stop hook
+can still remind you to update the local archive.
 
 `extract_memories` saves what it finds straight away by default. A project set to review under **Settings → Automatic memory capture** keeps them as proposals that wait for you to approve them in the Hookie console.
 
 Notes:
 
 - The Stop check looks at the whole working tree, so changes that were already there before the session count too.
-- Session markers are small files in `<tmp>/hookie-plugin/`. Your system clears them with its temporary folder.
+- Session markers are small files in your private plugin state directory. Your system clears them with its temporary folder.
 - Cowork runs plugin hooks on your device. Whether every hook event fires in Cowork is not documented; the commands,
   skills and connector work either way.
 
@@ -125,7 +128,7 @@ Notes:
   their own Hookie account. Claude Code keeps that sign-in; the plugin's files hold no token, key or password, and
   `.hookie/project.json` holds only the project's id, slug, workspace and console link.
 - **Transcripts.** When Claude calls `extract_memories`, Hookie redacts credentials from the transcript before any
-  model reads it, and does not store the transcript. Only the proposed memories are kept.
+  model reads it, and does not store the transcript. Only the extracted memories are kept.
 - **Your credentials stay yours.** Integrations (a GitHub repository, a tracker, a database) are connected by a
   person in the Hookie console with the customer's own credentials. The plugin never asks for one and never
   supplies one.

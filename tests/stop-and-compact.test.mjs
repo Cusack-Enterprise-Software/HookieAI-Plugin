@@ -123,3 +123,35 @@ test("linked repo with no code change and no pending capture: no block", () => {
   const r = runHook("stop.mjs", { session_id: "c4" }, { projectDir: dir });
   assert.equal(r.stdout, "");
 });
+
+test("capture opt-out honors a pending marker and keeps the local archive reminder", () => {
+  const dir = makeProject({ git: true });
+  const stateDir = tmp();
+  const input = { session_id: "opt-out", transcript_path: "/tmp/transcript.jsonl" };
+  const opts = { projectDir: dir, stateDir };
+  runHook("pre-compact.mjs", input, opts);
+  const disabled = { ...opts, env: { HOOKIE_PLUGIN_CAPTURE: "0" } };
+  const resumed = runHook("session-start.mjs", { ...input, source: "compact" }, disabled);
+  assert.match(resumed.json.hookSpecificOutput.additionalContext, /get_project_context/);
+  assert.doesNotMatch(resumed.stdout, /extract_memories|transcript.jsonl/);
+  assert.equal(runHook("stop.mjs", input, disabled).stdout, "");
+  codeChange(dir);
+  const stop = runHook("stop.mjs", input, disabled);
+  assert.match(stop.json.reason, /agentic-context/);
+  assert.doesNotMatch(stop.stdout, /extract_memories|transcript.jsonl/);
+});
+
+test("a compaction capture cannot move with a session to another project", () => {
+  const dir = makeProject({ git: true });
+  const opts = { projectDir: dir, stateDir: tmp() };
+  const input = { session_id: "relinked" };
+  runHook("pre-compact.mjs", input, opts);
+  writeFileSync(join(dir, ".hookie", "project.json"), JSON.stringify({ project_id: "new_project" }));
+  const resumed = runHook("session-start.mjs", { ...input, source: "compact" }, opts);
+  assert.match(resumed.json.hookSpecificOutput.additionalContext, /new_project/);
+  assert.doesNotMatch(resumed.stdout, /extract_memories/);
+  codeChange(dir);
+  const stop = runHook("stop.mjs", input, opts);
+  assert.match(stop.json.reason, /agentic-context/);
+  assert.doesNotMatch(stop.stdout, /extract_memories/);
+});

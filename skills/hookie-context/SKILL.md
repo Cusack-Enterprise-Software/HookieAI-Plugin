@@ -28,8 +28,8 @@ description: Use when working in a repository that has .hookie/project.json, whi
 - **Durable facts.** Call `save_memory` for facts worth keeping beyond this session: a convention, a
   gotcha, a preference. Pass `project_id`, a stable `memory_key`, and `visibility` `project` when the
   whole team should see it.
-- **End of session.** Near the end of a long session, or before compacting, call `extract_memories` with
-  the session's conversation as plain text. Hookie saves the memories it finds straight away, or, on a project set to review, keeps them as proposals for the user to approve.
+- **End of session.** The plugin hooks request automatic transcript capture when enabled. Follow an
+  explicit user request for a manual capture or the capture reminder from a hook.
 
 ## Rules
 

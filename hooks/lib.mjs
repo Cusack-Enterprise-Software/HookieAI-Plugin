@@ -3,7 +3,7 @@
 // Every hook is defensive: a hook that cannot read its input, finds something
 // unexpected or throws exits 0 with no output, so a broken hook never blocks
 // the person using Claude.
-import { readFileSync, existsSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { readFileSync, existsSync, lstatSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 
@@ -56,14 +56,18 @@ export function readProject(dir) {
 export function safeSessionId(input = {}) {
   const s = input.session_id;
   if (typeof s !== "string" || !s) return null;
-  const clean = s.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 128);
-  return clean || null;
+  return /^[A-Za-z0-9_-]{1,128}$/.test(s) ? s : null;
 }
 
 /** Where the plugin keeps per-session markers: outside the repository, in the OS temp dir. */
 export function stateDir() {
-  const d = process.env.HOOKIE_PLUGIN_STATE_DIR || join(tmpdir(), "hookie-plugin");
-  mkdirSync(d, { recursive: true });
+  const uid = process.getuid?.();
+  const d = process.env.HOOKIE_PLUGIN_STATE_DIR || join(tmpdir(), uid === undefined ? "hookie-plugin" : `hookie-plugin-${uid}`);
+  mkdirSync(d, { recursive: true, mode: 0o700 });
+  const st = lstatSync(d);
+  if (!st.isDirectory() || (uid !== undefined && (st.uid !== uid || (st.mode & 0o077) !== 0))) {
+    throw new Error("Session state requires a private directory");
+  }
   return d;
 }
 
@@ -79,9 +83,21 @@ export function hasMarker(sessionId, kind) {
   }
 }
 
+/** A compaction reminder belongs to the project that requested the capture. */
+export function hasPendingCapture(sessionId, project) {
+  try {
+    const marker = JSON.parse(readFileSync(markerPath(sessionId, "pending-capture"), "utf8"));
+    return marker.project_id === project.project_id;
+  } catch {
+    return false;
+  }
+}
+
 export function setMarker(sessionId, kind, body = "") {
   try {
-    writeFileSync(markerPath(sessionId, kind), body || new Date().toISOString());
+    writeFileSync(markerPath(sessionId, kind), body || new Date().toISOString(), {
+      mode: 0o600, flag: kind === "stop-asked" ? "wx" : "w",
+    });
     return true;
   } catch {
     return false;

@@ -1,6 +1,11 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
+
+- Honor automatic transcript capture preferences across all hooks, keep pending captures tied to their project,
+  and store session reminders privately.
+- Sync the working copy by its content hash and check all decision pages in the linked project.
+- Reject symbolic links in the archive validator and use Node 24-compatible GitHub Actions.
 
 - Licensed under the Apache License 2.0 (was MIT), with a NOTICE file.
 - Memory capture text follows Hookie's new default (hookie-ai #698): what `extract_memories` finds is saved
