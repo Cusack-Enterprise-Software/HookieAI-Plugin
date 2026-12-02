@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync, readdirSync, statSync, mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync, statSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve, relative } from "node:path";
 import { spawnSync } from "node:child_process";
 import { ROOT, tmp, fake } from "./helpers.mjs";
@@ -131,4 +131,16 @@ test("templates/check-agentic-context.mjs passes a good archive and fails a bad 
   bad = spawnSync(process.execPath, [script, ac], { encoding: "utf8" });
   assert.match(bad.stderr, /needs a "- \*\*Status:\*\*" line/);
   assert.match(bad.stderr, /links threads\/09-gone/);
+});
+
+
+test("archive checker reports a linked directory without traversing it", () => {
+  const ac = join(tmp(), "agentic-context");
+  mkdirSync(join(ac, "threads"), { recursive: true });
+  writeFileSync(join(ac, "README.md"), "# Archive\n");
+  writeFileSync(join(ac, "DECISIONS.md"), "# Decisions\n");
+  symlinkSync(tmp(), join(ac, "linked"), "dir");
+  const result = spawnSync(process.execPath, [join(ROOT, "templates", "check-agentic-context.mjs"), ac], { encoding: "utf8" });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /linked: archive entries must not be symbolic links/);
 });

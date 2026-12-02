@@ -10,7 +10,7 @@
 //
 // Never when stop_hook_active is true (no loops). Off: HOOKIE_PLUGIN_STOP_CHECK=0.
 import { execFileSync } from "node:child_process";
-import { readInput, projectDir, readProject, safeSessionId, hasMarker, setMarker, clearMarker, emit, guard, disabled, captureInstruction } from "./lib.mjs";
+import { readInput, projectDir, readProject, safeSessionId, hasMarker, hasPendingCapture, setMarker, clearMarker, emit, guard, disabled, captureInstruction } from "./lib.mjs";
 
 /** Paths git reports as changed (staged, unstaged or untracked), or null outside a git work tree. */
 function gitChanges(dir) {
@@ -51,7 +51,9 @@ guard(() => {
   const sid = safeSessionId(input);
   if (!sid || hasMarker(sid, "stop-asked")) return;
 
-  const pending = hasMarker(sid, "pending-capture");
+  const marked = hasMarker(sid, "pending-capture");
+  const capture = !disabled("HOOKIE_PLUGIN_CAPTURE") && (!marked || hasPendingCapture(sid, project));
+  const pending = marked && capture;
   const changes = gitChanges(dir) || [];
   const code = changes.filter((p) => !underAc(p) && !underHookie(p));
   const archive = changes.filter(underAc);
@@ -60,10 +62,10 @@ guard(() => {
   if (code.length && !archive.length) {
     reason =
       `Hookie: code changed in this repository but agentic-context/ did not. Before finishing: ` +
-      `(1) add or update agentic-context/threads/NN-short-slug/summary.md for this work (title, - **Thread:**, - **Dates:**, - **Status:**, ` +
+      `add or update agentic-context/threads/NN-short-slug/summary.md for this work (title, - **Thread:**, - **Dates:**, - **Status:**, ` +
       `then Ask, What shipped, Decisions, Open), add its row to the thread table in agentic-context/README.md and refresh Open items, ` +
       `and add each new decision to agentic-context/DECISIONS.md under its topic; never write a secret there. ` +
-      `(2) ${captureInstruction(project, input.transcript_path)} ` +
+      (capture ? `${captureInstruction(project, input.transcript_path)} ` : "") +
       `If this work has nothing worth archiving (a typo, a dependency bump), say so in one line and finish.`;
   } else if (pending) {
     reason = `Hookie: this session was compacted before its memories were captured. ${captureInstruction(project, input.transcript_path)}`;

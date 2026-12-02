@@ -16,7 +16,7 @@
 // With no argument it checks agentic-context/ at the repository root (two
 // levels above this script), or AGENTIC_CONTEXT_DIR when that is set.
 // No dependencies. Node 18 or later.
-import { readdirSync, readFileSync, statSync, existsSync } from "node:fs";
+import { readdirSync, readFileSync, lstatSync } from "node:fs";
 import { join, dirname, resolve, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -28,28 +28,31 @@ const ROOT = resolve(
 const errors = [];
 const show = (p) => "agentic-context/" + relative(ROOT, p).split("\\").join("/");
 
-if (!existsSync(ROOT) || !statSync(ROOT).isDirectory()) {
+const info = (p) => lstatSync(p, { throwIfNoEntry: false });
+
+if (!info(ROOT)?.isDirectory()) {
   console.error(`agentic-context check failed: ${ROOT} is missing`);
   process.exit(1);
 }
 
 for (const f of ["README.md", "DECISIONS.md"]) {
-  if (!existsSync(join(ROOT, f))) errors.push(`agentic-context/${f} is missing`);
+  if (!info(join(ROOT, f))?.isFile()) errors.push(`agentic-context/${f} must be a regular file`);
 }
 
 // 1. thread folders
 const threadsDir = join(ROOT, "threads");
-const threads = existsSync(threadsDir)
-  ? readdirSync(threadsDir).filter((d) => statSync(join(threadsDir, d)).isDirectory())
+const hasThreads = info(threadsDir)?.isDirectory();
+const threads = hasThreads
+  ? readdirSync(threadsDir).filter((d) => info(join(threadsDir, d))?.isDirectory())
   : [];
-if (!existsSync(threadsDir)) errors.push("agentic-context/threads/ is missing");
+if (!hasThreads) errors.push("agentic-context/threads/ is missing");
 
 for (const d of threads) {
   if (!/^\d{2,3}-[a-z0-9]+(?:-[a-z0-9]+)*$/.test(d)) {
     errors.push(`threads/${d}: folder name must be NN-kebab-slug (for example 01-first-thread)`);
   }
   const summary = join(threadsDir, d, "summary.md");
-  if (!existsSync(summary)) {
+  if (!info(summary)?.isFile()) {
     errors.push(`threads/${d}: summary.md is missing`);
     continue;
   }
@@ -67,7 +70,7 @@ for (const n of new Set(nums)) {
 }
 
 // 2. README index
-const readme = existsSync(join(ROOT, "README.md")) ? readFileSync(join(ROOT, "README.md"), "utf8") : "";
+const readme = info(join(ROOT, "README.md"))?.isFile() ? readFileSync(join(ROOT, "README.md"), "utf8") : "";
 for (const d of threads) {
   if (!readme.includes(`threads/${d}/`)) errors.push(`README.md: thread ${d} is not in the index`);
 }
@@ -95,9 +98,10 @@ const TEXT = /\.(md|mdx|json|html?|txt|csv|mjs|cjs|js|ts|ya?ml|toml|env)$/i;
 function walk(dir) {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
-    const st = statSync(p);
-    if (st.isDirectory()) walk(p);
-    else if (TEXT.test(name) && st.size <= 5 * 1024 * 1024) {
+    const st = lstatSync(p);
+    if (st.isSymbolicLink()) errors.push(`${show(p)}: archive entries must not be symbolic links`);
+    else if (st.isDirectory()) walk(p);
+    else if (st.isFile() && TEXT.test(name) && st.size <= 5 * 1024 * 1024) {
       const body = readFileSync(p, "utf8");
       for (const [label, re] of SECRET) {
         if (re.test(body)) errors.push(`${show(p)}: looks like a ${label}; replace it with [REDACTED: ${label}]`);
