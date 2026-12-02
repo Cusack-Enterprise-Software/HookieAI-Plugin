@@ -1,7 +1,7 @@
 {
   "name": "hookie",
   "displayName": "Hookie",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Connect a repository to a Hookie project: project context at session start, an agentic-context archive kept with every change, and memory capture into the project brain.",
   "author": {
     "name": "Hookie",

@@ -10,7 +10,7 @@ const read = (p) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
 test("plugin.json parses and has the required fields", () => {
   const p = read(".claude-plugin/plugin.json");
   assert.equal(p.name, "hookie");
-  assert.equal(p.version, "0.1.0");
+  assert.match(p.version, /^\d+\.\d+\.\d+$/);
   assert.equal(p.author?.name, "Hookie");
   assert.equal(p.homepage, "https://hookie.ai");
   assert.equal(p.repository, "https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin");
