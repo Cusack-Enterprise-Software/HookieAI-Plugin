@@ -24,8 +24,8 @@ Every session follows the same loop:
 
 `agentic-context/` is kept in Hookie first and in git as the fallback. Hookie writes the decisions and
 thread summaries you record into its copy of the folder. Before you open a pull request, call
-`get_agentic_context` with `uncommitted` and `content` true, write those files into the working tree and
-commit them with your work. A file you edited by hand that differs from Hookie's goes to
+`get_agentic_context` with `uncommitted` and `content` true, write those files into the working tree
+(delete the ones marked `removed`) and commit them with your work. A file you edited by hand that differs from Hookie's goes to
 `import_agentic_context` first; if Hookie answers `conflict`, leave Hookie's text alone and say so: a
 person reviews it in the console. If Hookie is unreachable, edit `agentic-context/` directly (one
 `threads/NN-short-slug/summary.md` per piece of work, its row in `agentic-context/README.md`, decisions
