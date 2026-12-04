@@ -21,7 +21,10 @@ Work through these steps in order. Keep each message to the user short.
 1. If `.hookie/project.json` already exists, read it and ask whether to keep that project or switch.
 2. Call `list_projects`. Show the projects as a short numbered list (name and slug). If the user named one
    above, match it by name or slug.
-3. If the user wants a new project, call `create_project` with the name they give. Creating a project needs
+3. If the user wants a new project, call `create_project` with the name they give and `type: "delivery"`: a
+   Delivery project is the type made for a software repository that coding agents work on (memory capture on
+   review, agent decisions reviewed by a person, wider repository sync paths). Use another type only if the
+   user asks for one. Creating a project needs
    the `hookie:manage` access level. A new connected agent starts read-only, so if the call is refused,
    tell the user to widen this agent's access in the Hookie console (Settings → Connected agents,
    https://app.hookie.ai/#/settings/agents) or create the project there, then continue.
@@ -112,5 +115,7 @@ Run `node .github/scripts/check-agentic-context.mjs` if you added it. Then tell 
 - the linked project (slug and console link);
 - which files were created or changed;
 - the console steps still open: pin this agent to the project, and widen its access if they want it to write;
+  for a Delivery project, its Overview page lists the rest of its setup (connect the repository and the
+  issue tracker);
 - that they should commit `.hookie/project.json`, `agentic-context/`, `CLAUDE.md`, `AGENTS.md` and
   `.claude/settings.json`.
