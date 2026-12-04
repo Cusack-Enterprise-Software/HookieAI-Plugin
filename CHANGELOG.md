@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- `/hookie:setup` creates a new project as a Delivery project (hookie-ai #761), the type made for a repository
+  coding agents work on.
+
 ## 0.1.1
 
 - Honor automatic transcript capture preferences across all hooks, keep pending captures tied to their project,
