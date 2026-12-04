@@ -103,7 +103,7 @@ test("opencode: npm package that ships what it imports", () => {
   assert.deepEqual(p.exports, { ".": "./index.js" });
   assert.ok(p.keywords.includes("opencode-plugin"));
   for (const f of p.files) assert.ok(existsSync(P("opencode", f)), f);
-  assert.ok(!p.dependencies, "no runtime dependencies");
+  assert.ok(!p.dependencies && !p.peerDependencies && !p.optionalDependencies, "no dependencies of any kind");
   assert.equal(p.repository.directory, "packages/opencode");
 });
 

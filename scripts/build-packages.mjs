@@ -12,7 +12,9 @@
 //                  CLI, VS Code and the awesome-copilot marketplace.
 //   - antigravity: Antigravity plugin (plugin.json + mcp_config.json), for the
 //                  Antigravity Marketplace.
-//   - opencode:    an npm package with an OpenCode 2 server plugin (opencode/index.js).
+//   - opencode:    an npm package with an OpenCode 2 server plugin (opencode/index.js). It has no
+//                  dependencies: OpenCode hands the plugin its context, and @opencode/plugin is
+//                  used for JSDoc types only.
 
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
@@ -121,8 +123,6 @@ const builders = {
         keywords: ["opencode", "opencode-plugin", ...c.keywords],
         exports: { ".": "./index.js" },
         files: ["index.js", "skills", "README.md", "LICENSE", "NOTICE"],
-        peerDependencies: { "@opencode/plugin": ">=2.0.0" },
-        peerDependenciesMeta: { "@opencode/plugin": { optional: true } },
         engines: { node: ">=18" },
       }),
     );

@@ -34,14 +34,6 @@
     "LICENSE",
     "NOTICE"
   ],
-  "peerDependencies": {
-    "@opencode/plugin": ">=2.0.0"
-  },
-  "peerDependenciesMeta": {
-    "@opencode/plugin": {
-      "optional": true
-    }
-  },
   "engines": {
     "node": ">=18"
   }
