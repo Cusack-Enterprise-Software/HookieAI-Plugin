@@ -12,6 +12,12 @@ description: Use when working in a repository that has .hookie/project.json, whi
 
 - Call `get_project_context` with the `project_id` before starting work. It returns the latest thread
   summary, recent decisions and memories, and the documents index.
+- On a working branch, or when the task names an issue (`#765`, `ENG-123`), also call `get_task_context` with
+  that `branch` or `issue`. It returns the issue and what is linked to it, the pull requests on it so far, the
+  latest failed check, the project's conventions and the memories that match the task, within a token budget.
+  `task_not_found` only means Hookie has no task for it yet.
+- When you save a memory, tag a rule of how the project is built `convention`, a pitfall `gotcha`, an
+  operating procedure `runbook` and an architecture decision `adr`. Conventions reach every agent's task context.
 - If the Hookie tools are not connected, tell the user to run `/mcp` and sign in to Hookie with their own
   account. Carry on without Hookie rather than stopping.
 
