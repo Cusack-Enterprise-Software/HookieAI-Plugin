@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.2.0
+
+- Hookie is primary for `agentic-context/` and git is the fallback (hookie-ai #768). `/hookie:sync` sends
+  edits made by hand to Hookie's copy of the folder (`import_agentic_context`) and writes Hookie's newer
+  files into the working tree (`get_agentic_context`); a file both changed is left for a person to review.
+  `scripts/manifest.mjs` hashes the folder the way Hookie does.
+- The Stop hook asks Claude to record the work in Hookie (a thread summary, which is the hand-off note,
+  and decisions) and sync, and falls back to editing the folder when Hookie is not connected.
+- One managed block for `CLAUDE.md` and `AGENTS.md`, with the loop every agent follows: load context,
+  claim the work, write back, leave a hand-off note (hookie-ai #769). `scripts/write-block.mjs` writes it
+  for Codex, Cursor and other MCP clients.
+- The `agentic-context/` templates and skill describe Hookie first, git as the fallback.
+- A Codex package for OpenAI's plugin directory: `node scripts/build-codex.mjs` builds a skills-only ZIP
+  (setup, status and sync as skills; no hooks) from this repository. `SUBMITTING.md` covers both
+  directories' submission steps.
+- Packages for GitHub Copilot (Agent Plugins 1.0, for awesome-copilot), Antigravity (its Marketplace)
+  and OpenCode (npm `@hookieai/opencode`, an OpenCode 2 server plugin), built into `packages/` by
+  `npm run build:packages` from the same portable skills; `SUBMITTING.md` covers each directory.
+
 ## 0.1.1
 
 - Honor automatic transcript capture preferences across all hooks, keep pending captures tied to their project,

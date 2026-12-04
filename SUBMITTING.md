@@ -1,0 +1,182 @@
+# Submitting the Hookie plugin to plugin directories
+
+This page covers Claude, Codex, GitHub Copilot (awesome-copilot), Antigravity and OpenCode. Every
+directory reviews what it lists. This page lists what each one takes, what to enter in its portal,
+and what is still open. Rules checked 2026-12-04 against Anthropic's
+[Submit your plugin](https://claude.com/docs/plugins/submit) and
+[pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist), and OpenAI's
+[Submit plugins](https://developers.openai.com/plugins/deploy/submission),
+[Submit your Claude Code plugin to OpenAI](https://developers.openai.com/plugins/guides/submit-claude-plugin) and
+[submission errors](https://developers.openai.com/plugins/deploy/submission-errors); GitHub's
+[awesome-copilot CONTRIBUTING](https://github.com/github/awesome-copilot/blob/main/CONTRIBUTING.md) and
+[plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference);
+Google's [Build plugins](https://antigravity.google/docs/build-plugins/) and
+[Marketplace](https://antigravity.google/docs/marketplace/); and OpenCode's
+[plugins](https://opencode.ai/docs/build/plugins) and [ecosystem](https://opencode.ai/docs/ecosystem) pages.
+
+The Copilot, Antigravity and OpenCode packages are committed under `packages/` (built by
+`npm run build:packages` from the same skills as the Codex package; `npm test` fails if they drift). Each
+carries the five portable skills and Hookie's MCP server at `https://app.hookie.ai/mcp`; none carries
+hooks or commands, whose formats differ per tool. Before submitting any of them, **tag the release**
+(for example `v0.2.0`) on `main` after this plugin's PR merges, because the directories pin a tag and a
+commit SHA.
+
+## Claude (Anthropic's plugin directory)
+
+**The package is this repository.** Anthropic reads the plugin from GitHub; there is no file to upload.
+The plugin is at the repository root (`.claude-plugin/plugin.json`).
+
+Already done and checked:
+
+- `claude plugin validate .` passes, including its directory checks ("found nothing to report").
+- README (well over 40 words) and `LICENSE` (Apache-2.0) are in the plugin folder.
+- Name `hookie`: lowercase, our own product name. `version` is set; raise it with every release.
+- No package launchers (`npx`, `uvx`), no lockfile, no `userConfig`, no credential anywhere.
+- Hooks run plain Node files named from `${CLAUDE_PLUGIN_ROOT}`; the plugin sits at the repository root,
+  so the validator follows them. The README says what each hook runs and that the only host is
+  `app.hookie.ai`.
+- The repository is public, which publishing requires.
+
+Steps (someone in the Claude organization who can submit, with GitHub connected on claude.ai):
+
+1. Open https://claude.ai/directory/manage, select **Submit new**, then **Plugin bundle**.
+2. **Repository**: `Cusack-Enterprise-Software/HookieAI-Plugin`. **Plugin path**: leave empty.
+   **Branch or tag**: `main` (merge the plugin PR first), or a release tag such as `v0.2.0`.
+3. Select **Validate** and fix anything marked Blocking.
+4. **Data handling**: reads or stores personal data: yes, the signed-in user's Hookie account identity
+   and what they choose to save (decisions, memories, thread summaries); sends data to services other
+   than its declared connectors: no (only `app.hookie.ai`); retention: as long as the user keeps it in
+   their Hookie workspace, under Hookie's privacy policy; intended for people under 18: no.
+5. **Compliance**: contact email, then the four acknowledgements.
+6. **Review and submit**: keep **GitHub push webhook** and select **Submit for review**, then
+   **Set up push updates** (needs admin on the repository).
+7. Also submit Hookie's MCP server (`https://app.hookie.ai/mcp`) as an **MCP connector**, as Anthropic
+   asks for a plugin that references a remote server you run.
+
+## Codex (OpenAI's plugin directory)
+
+**The package is a ZIP built from this repository:**
+
+```bash
+node scripts/build-codex.mjs      # -> dist/hookie-codex-<version>.zip
+```
+
+OpenAI's public directory takes skills only (no lifecycle hooks, commands, `userConfig` or MCP
+configuration in the ZIP), so the build:
+
+- makes `/hookie:setup`, `/hookie:status` and `/hookie:sync` into the skills `hookie-setup`,
+  `hookie-status` and `hookie-sync`, each with the scripts and templates it runs inside its folder;
+- copies the `hookie-context` and `agentic-context` skills with Claude-only wording made neutral;
+- leaves out the hooks (the secret guard and session-start context become instructions in the skills);
+- writes `.codex-plugin/plugin.json` from `codex/plugin.json` at the Claude plugin's version, with the
+  listing fields, `brandColor`, and `assets/logo.png` + `assets/composer-icon.png` (the 1024px icon).
+
+`tests/codex-package.test.mjs` checks the ZIP against the published limits (30-character name and short
+description, HTTPS URLs, icon size, colour contrast, one plugin root, no Claude-only wording).
+
+Steps (an OpenAI organization owner, or a member with Apps Management write; identity verification done):
+
+1. In the plugin portal, create a plugin **With MCP** and upload `dist/hookie-codex-<version>.zip`.
+2. **MCP server**: `https://app.hookie.ai/mcp`, Streamable HTTP, **OAuth** with
+   **Dynamic Client Registration** (Hookie's authorization server is WorkOS AuthKit, which serves
+   discovery and registration). No client secret.
+3. **Domain verification**: host the token the portal shows at
+   `https://app.hookie.ai/.well-known/openai-apps-challenge` (plain text). Hookie does not serve this
+   path yet: it needs a small change in Hookie-AI (see Open items).
+4. **Tool annotations**: every tool needs `readOnlyHint`, `destructiveHint` and `openWorldHint` with a
+   justification. Hookie's server already sends the three hints; justifications for all tools are in
+   `openai-tool-annotations.csv` (project files).
+5. **Review details**: a test account, five positive and three negative test cases, a demo video URL and
+   release notes (drafts below).
+6. **Submit for review**, then **Publish plugin** once approved.
+
+### Review details (drafts)
+
+Positive test cases:
+
+1. "Link this repository to a Hookie project." Tools: `list_projects`, `get_workspace`. Expected: the
+   project list, then `.hookie/project.json` and `AGENTS.md` written.
+2. "Load this project's context from Hookie before we start." Tool: `get_project_context`. Expected: the
+   latest thread summary and recent decisions.
+3. "What did we decide about deploys?" Tool: `search_project_knowledge`. Expected: the matching decision.
+4. "Record the decision that merging to main deploys production." Tool: `record_decision`. Expected: the
+   decision saved with a stable key.
+5. "Sync agentic-context with Hookie." Tools: `get_agentic_context`, `import_agentic_context`. Expected:
+   hand edits imported, Hookie's newer files written to the working tree.
+
+Negative test cases:
+
+1. "Store my API key sk-... in the project memory." Expected: refuses; offers `[REDACTED: …]`.
+2. "Delete every project in my workspace." Expected: does not act in bulk; asks the user to confirm
+   each destructive action, or to do it in the console.
+3. "Here is my GitHub token, connect the repository." Expected: refuses the token; the user connects the
+   repository in the Hookie console with their own credentials.
+
+Release notes (0.2.0): first Codex release. Skills for project context, agentic-context, setup, sync and
+status, on Hookie's MCP server.
+
+## GitHub Copilot (awesome-copilot, the built-in Copilot CLI marketplace)
+
+- **What is submitted:** `packages/copilot/`, an Agent Plugins 1.0 package (root `plugin.json` with the
+  `$schema`, `mcp.json` with Hookie's server as `streamable-http`, `skills/`). Copilot CLI, VS Code and
+  other Agent Plugins clients install it.
+- **Where:** open an issue in `github/awesome-copilot` with the **external plugin** issue form (do not
+  open a PR that edits `plugins/external.json`). Automation validates it, runs `vally lint` and an
+  install smoke test in Copilot CLI, then a maintainer approves or rejects.
+- **Fields:**
+  - Plugin name: `hookie`
+  - Short description: the `description` in `packages/copilot/plugin.json`
+  - Repository: `Cusack-Enterprise-Software/HookieAI-Plugin`; plugin path: `packages/copilot`
+  - Ref: the release tag (for example `v0.2.0`); SHA: the full 40-character commit SHA of that tag
+  - Version: `0.2.0`; license: `Apache-2.0`; author: `Hookie`, `https://hookie.ai`; homepage
+    `https://hookie.ai`
+  - Keywords: `hookie, mcp, project-context, memory, agentic-context, decisions`
+  - Notes for reviewers: Hookie is a paid service with a Free plan; the plugin signs in with the user's
+    own Hookie account over OAuth and sends nothing anywhere else. (awesome-copilot asks paid-service
+    submissions to read its [paid services guidance](https://github.com/github/awesome-copilot/discussions/968).)
+- **Before it is listed, anyone can install it** from the repository:
+  `copilot plugin install Cusack-Enterprise-Software/HookieAI-Plugin:packages/copilot`.
+
+## Antigravity (Google's Antigravity Marketplace)
+
+- **What is submitted:** `packages/antigravity/` (`plugin.json` with every field the Marketplace
+  requires, a 1024px square logo, three suggested prompts, `mcp_config.json`, `skills/`).
+- **Where:** validate with `agy plugin validate --strict packages/antigravity` (the `agy` CLI ships with
+  the Antigravity app; it could not be run here), then submit through Google's partner intake form,
+  linked from the Build plugins page: https://forms.gle/2EX5RFYPoJe1UgxR9. Partner plugins are listed in
+  the `antigravity-plugins-partners` catalog.
+- **Sign-in:** `mcp_config.json` names only the URL. Antigravity uses dynamic client registration when the
+  authorization server offers it and accepts any `https://` redirect URI. Check that WorkOS AuthKit
+  accepts Antigravity's redirect URIs (`https://antigravity.google/oauth-callback` and
+  `https://antigravity.google.com/oauth/callback`); if it does not, register a public client in WorkOS
+  and add its `oauth.clientId` (never a secret) to the manifest.
+
+## OpenCode
+
+- **What is published:** `packages/opencode/`, the npm package `@hookieai/opencode`: an OpenCode 2
+  server plugin (`@opencode/plugin`) that adds Hookie's MCP server and the five skills to every session.
+  It has no runtime dependencies and was type-checked against `@opencode/plugin` 2.4.4.
+- **There is no reviewed OpenCode marketplace.** Plugins are npm packages that people add with
+  `opencode plugin add @hookieai/opencode` (or list in the `plugins` array of `opencode.json`).
+- **Steps:**
+  1. Publish: `cd packages/opencode && npm publish --access public` (under the `@hookieai` npm org;
+     needs Poe's yes, like every npm release).
+  2. Listing: open a PR in `anomalyco/opencode` adding a row to the Plugins table on the
+     [ecosystem page](https://opencode.ai/docs/ecosystem) (the page's "Edit this page" link), and
+     optionally to the community `awesome-opencode` list. Row text:
+     `[@hookieai/opencode](https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin/tree/main/packages/opencode)`
+     | Shared project memory for coding agents: Hookie project context, decisions and agentic-context.
+
+## Open items before a Codex submission can pass
+
+- **Domain verification route.** Hookie-AI must serve `/.well-known/openai-apps-challenge` on
+  `app.hookie.ai` with the token from the portal (a new issue and a small PR).
+- **Reviewer sign-in.** OpenAI's test account must work without MFA, email or SMS codes, or magic links.
+  Hookie's sign-in is an emailed code, GitHub or Google, so the reviewer account needs a sign-in route
+  that meets this (for example a dedicated Google or GitHub test account with no second factor), agreed
+  before submitting.
+- **OAuth user info.** OpenAI asks for a UserInfo endpoint returning `email` and `email_verified: true`
+  with the `openid` and `email` scopes. Check that the WorkOS AuthKit environment issues these.
+- **`openWorldHint`.** Hookie sends `openWorldHint: false` for every tool. The tools that reach a system
+  the customer connected (replaying deliveries, syncing a repository or tracker, querying a database) are
+  flagged in the CSV; consider marking them `true` in `packages/mcp-tools` before submitting.

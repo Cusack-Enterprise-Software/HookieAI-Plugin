@@ -1,0 +1,28 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "hookie",
+  "displayName": "Hookie",
+  "description": "Shared project memory for coding agents: load a Hookie project's context before work, and keep decisions and agentic-context current.",
+  "version": "0.2.0",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Link this repository to a Hookie project.",
+    "Load this project's context from Hookie before we start.",
+    "Sync agentic-context with Hookie before I open the PR."
+  ],
+  "author": {
+    "name": "Hookie",
+    "url": "https://hookie.ai"
+  },
+  "homepage": "https://hookie.ai",
+  "repository": "https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "hookie",
+    "mcp",
+    "project-context",
+    "memory",
+    "agentic-context",
+    "decisions"
+  ]
+}
