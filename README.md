@@ -138,9 +138,15 @@ load context at the start, claim the work, record decisions and memories as it g
 hand-off note (a thread summary) at the end. Running the script again replaces the block in place.
 Setup guides for Codex, Cursor and other clients are at https://docs.hookie.ai.
 
-For Codex there is also a plugin package: `node scripts/build-codex.mjs` builds a skills-only ZIP from this
-repository (`codex/` holds its manifest and the setup, status and sync skills). `SUBMITTING.md` describes
-how both packages are submitted to the Claude and Codex plugin directories.
+There are plugin packages for other tools too, all with the same skills (setup, status and sync are skills
+there) and Hookie's MCP server:
+
+- **Codex:** `npm run build:codex` builds a skills-only ZIP (`codex/` holds its manifest and skills).
+- **GitHub Copilot** (CLI and VS Code): `copilot plugin install Cusack-Enterprise-Software/HookieAI-Plugin:packages/copilot`.
+- **Antigravity:** `agy plugin install` from a clone of `packages/antigravity`.
+- **OpenCode:** the npm package `@hookieai/opencode` in `packages/opencode` (`opencode plugin add @hookieai/opencode` once it is published).
+
+[SUBMITTING.md](SUBMITTING.md) describes how each is submitted to its tool's plugin directory.
 
 ## Privacy
 
@@ -159,8 +165,13 @@ how both packages are submitted to the Claude and Codex plugin directories.
 
 ```
 npm test
-npm run build:codex   # dist/hookie-codex-<version>.zip
+npm run build:codex      # dist/hookie-codex-<version>.zip
+npm run build:packages   # packages/copilot, packages/antigravity, packages/opencode (committed)
 ```
+
+`packages/` is generated: change the skills, `codex/` or `opencode/index.js`, then rebuild. `npm test`
+fails when a committed package differs from a fresh build. [SUBMITTING.md](SUBMITTING.md) covers every
+plugin directory.
 
 The tests use only Node's built-in test runner. Test fixtures build fake credentials at run time, so the
 repository itself holds nothing that looks like a secret.

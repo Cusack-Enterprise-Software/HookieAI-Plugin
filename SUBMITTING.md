@@ -1,12 +1,25 @@
-# Submitting the Hookie plugin to the Claude and Codex directories
+# Submitting the Hookie plugin to plugin directories
 
-Both directories review every version. This page lists what each one takes, what to enter in its portal,
+This page covers Claude, Codex, GitHub Copilot (awesome-copilot), Antigravity and OpenCode. Every
+directory reviews what it lists. This page lists what each one takes, what to enter in its portal,
 and what is still open. Rules checked 2026-12-04 against Anthropic's
 [Submit your plugin](https://claude.com/docs/plugins/submit) and
 [pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist), and OpenAI's
 [Submit plugins](https://developers.openai.com/plugins/deploy/submission),
 [Submit your Claude Code plugin to OpenAI](https://developers.openai.com/plugins/guides/submit-claude-plugin) and
-[submission errors](https://developers.openai.com/plugins/deploy/submission-errors).
+[submission errors](https://developers.openai.com/plugins/deploy/submission-errors); GitHub's
+[awesome-copilot CONTRIBUTING](https://github.com/github/awesome-copilot/blob/main/CONTRIBUTING.md) and
+[plugin reference](https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-plugin-reference);
+Google's [Build plugins](https://antigravity.google/docs/build-plugins/) and
+[Marketplace](https://antigravity.google/docs/marketplace/); and OpenCode's
+[plugins](https://opencode.ai/docs/build/plugins) and [ecosystem](https://opencode.ai/docs/ecosystem) pages.
+
+The Copilot, Antigravity and OpenCode packages are committed under `packages/` (built by
+`npm run build:packages` from the same skills as the Codex package; `npm test` fails if they drift). Each
+carries the five portable skills and Hookie's MCP server at `https://app.hookie.ai/mcp`; none carries
+hooks or commands, whose formats differ per tool. Before submitting any of them, **tag the release**
+(for example `v0.2.0`) on `main` after this plugin's PR merges, because the directories pin a tag and a
+commit SHA.
 
 ## Claude (Anthropic's plugin directory)
 
@@ -101,6 +114,58 @@ Negative test cases:
 
 Release notes (0.2.0): first Codex release. Skills for project context, agentic-context, setup, sync and
 status, on Hookie's MCP server.
+
+## GitHub Copilot (awesome-copilot, the built-in Copilot CLI marketplace)
+
+- **What is submitted:** `packages/copilot/`, an Agent Plugins 1.0 package (root `plugin.json` with the
+  `$schema`, `mcp.json` with Hookie's server as `streamable-http`, `skills/`). Copilot CLI, VS Code and
+  other Agent Plugins clients install it.
+- **Where:** open an issue in `github/awesome-copilot` with the **external plugin** issue form (do not
+  open a PR that edits `plugins/external.json`). Automation validates it, runs `vally lint` and an
+  install smoke test in Copilot CLI, then a maintainer approves or rejects.
+- **Fields:**
+  - Plugin name: `hookie`
+  - Short description: the `description` in `packages/copilot/plugin.json`
+  - Repository: `Cusack-Enterprise-Software/HookieAI-Plugin`; plugin path: `packages/copilot`
+  - Ref: the release tag (for example `v0.2.0`); SHA: the full 40-character commit SHA of that tag
+  - Version: `0.2.0`; license: `Apache-2.0`; author: `Hookie`, `https://hookie.ai`; homepage
+    `https://hookie.ai`
+  - Keywords: `hookie, mcp, project-context, memory, agentic-context, decisions`
+  - Notes for reviewers: Hookie is a paid service with a Free plan; the plugin signs in with the user's
+    own Hookie account over OAuth and sends nothing anywhere else. (awesome-copilot asks paid-service
+    submissions to read its [paid services guidance](https://github.com/github/awesome-copilot/discussions/968).)
+- **Before it is listed, anyone can install it** from the repository:
+  `copilot plugin install Cusack-Enterprise-Software/HookieAI-Plugin:packages/copilot`.
+
+## Antigravity (Google's Antigravity Marketplace)
+
+- **What is submitted:** `packages/antigravity/` (`plugin.json` with every field the Marketplace
+  requires, a 1024px square logo, three suggested prompts, `mcp_config.json`, `skills/`).
+- **Where:** validate with `agy plugin validate --strict packages/antigravity` (the `agy` CLI ships with
+  the Antigravity app; it could not be run here), then submit through Google's partner intake form,
+  linked from the Build plugins page: https://forms.gle/2EX5RFYPoJe1UgxR9. Partner plugins are listed in
+  the `antigravity-plugins-partners` catalog.
+- **Sign-in:** `mcp_config.json` names only the URL. Antigravity uses dynamic client registration when the
+  authorization server offers it and accepts any `https://` redirect URI. Check that WorkOS AuthKit
+  accepts Antigravity's redirect URIs (`https://antigravity.google/oauth-callback` and
+  `https://antigravity.google.com/oauth/callback`); if it does not, register a public client in WorkOS
+  and add its `oauth.clientId` (never a secret) to the manifest.
+
+## OpenCode
+
+- **What is published:** `packages/opencode/`, the npm package `@hookieai/opencode`: an OpenCode 2
+  server plugin (`@opencode/plugin`) that adds Hookie's MCP server and the five skills to every session.
+  It has no runtime dependencies and was type-checked against `@opencode/plugin` 2.4.4.
+- **There is no reviewed OpenCode marketplace.** Plugins are npm packages that people add with
+  `opencode plugin add @hookieai/opencode` (or list in the `plugins` array of `opencode.json`).
+- **Steps:**
+  1. Publish: `cd packages/opencode && npm publish --access public` (under the `@hookieai` npm org;
+     needs Poe's yes, like every npm release).
+  2. Listing: open a PR in `anomalyco/opencode` adding a row to the Plugins table on the
+     [ecosystem page](https://opencode.ai/docs/ecosystem) (the page's "Edit this page" link), and
+     optionally to the community `awesome-opencode` list. Row text:
+     `[@hookieai/opencode](https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin/tree/main/packages/opencode)`
+     | Shared project memory for coding agents: Hookie project context, decisions and agentic-context.
 
 ## Open items before a Codex submission can pass
 

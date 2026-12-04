@@ -1,0 +1,148 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { DESCRIPTION, MCP_URL, PROMPTS, TOOLS, drift } from "../scripts/build-packages.mjs";
+import { FORBIDDEN, ROOT, SKILLS, walk } from "../scripts/portable.mjs";
+
+// The committed packages for GitHub Copilot, Antigravity and OpenCode, checked
+// against each tool's published manifest rules:
+//   Agent Plugins 1.0 (agent-plugins.org/schemas/1.0.0), as awesome-copilot's intake requires;
+//   antigravity.google/docs/build-plugins (fields required for the Marketplace);
+//   @opencode/plugin 2.x (Plugin.define({ id, setup(ctx) })).
+
+const P = (tool, ...f) => join(ROOT, "packages", tool, ...f);
+const read = (tool, f) => JSON.parse(readFileSync(P(tool, f), "utf8"));
+const claude = JSON.parse(readFileSync(join(ROOT, ".claude-plugin", "plugin.json"), "utf8"));
+
+test("packages/ matches a fresh build (run npm run build:packages)", () => {
+  assert.deepEqual(drift(), []);
+});
+
+for (const tool of TOOLS) {
+  test(`${tool}: portable skills, named for their folders, with no Claude-only wording`, () => {
+    assert.deepEqual(readdirSync(P(tool, "skills")).sort(), SKILLS);
+    for (const s of SKILLS) {
+      const t = readFileSync(P(tool, "skills", s, "SKILL.md"), "utf8");
+      const fm = /^---\n([\s\S]*?)\n---\n/.exec(t)?.[1] ?? "";
+      assert.match(fm, new RegExp(`^name: ${s}$`, "m"));
+      const d = /^description: (.+)$/m.exec(fm)?.[1] ?? "";
+      assert.ok(d.length > 0 && d.length <= 1024, `${s} description 1..1024`);
+      for (const re of FORBIDDEN) assert.doesNotMatch(t, re, `${tool}/${s}: ${re}`);
+    }
+  });
+
+  test(`${tool}: no hooks, commands, Claude files or secrets`, () => {
+    const files = walk(P(tool)).map((f) => f.slice(P(tool).length + 1));
+    for (const f of files) assert.doesNotMatch(f, /^(hooks|commands)\/|^hooks\.json$|^\.mcp\.json$|^\.claude|CLAUDE\.md$|^com\.github\.copilot\//, f);
+    for (const f of walk(P(tool)).filter((p) => /\.(md|json|mjs|js|yml)$/.test(p))) {
+      const t = readFileSync(f, "utf8");
+      assert.doesNotMatch(t, /(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----\n[A-Za-z0-9+/]{40})/, f);
+      assert.doesNotMatch(t, /clientSecret|client_secret/, f);
+    }
+    assert.ok(existsSync(P(tool, "LICENSE")) && existsSync(P(tool, "README.md")));
+  });
+}
+
+test("copilot: Agent Plugins 1.0 manifest and mcp.json", () => {
+  const m = read("copilot", "plugin.json");
+  assert.equal(m.$schema, "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json");
+  assert.match(m.name, /^(?!.*(?:--|\.\.))[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/);
+  const allowed = ["$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords", "extensions"];
+  for (const k of Object.keys(m)) assert.ok(allowed.includes(k), `unknown field ${k}`);
+  for (const k of Object.keys(m.author)) assert.ok(["name", "email", "url"].includes(k));
+  assert.equal(m.version, claude.version);
+  assert.match(m.version, /^\d+\.\d+\.\d+$/);
+  assert.match(m.repository, /^https:\/\/github\.com\/[^/]+\/[^/]+$/);
+  for (const k of m.keywords) assert.match(k, /^[a-z0-9]+(-[a-z0-9]+)*$/, "keywords are lowercase hyphenated tags");
+  assert.equal(m.license, "Apache-2.0");
+
+  const mcp = read("copilot", "mcp.json");
+  assert.equal(mcp.$schema, "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json");
+  assert.deepEqual(Object.keys(mcp).sort(), ["$schema", "mcpServers"]);
+  assert.deepEqual(mcp.mcpServers, { hookie: { type: "streamable-http", url: MCP_URL } });
+});
+
+test("antigravity: manifest has every field the Marketplace requires", () => {
+  const m = read("antigravity", "plugin.json");
+  assert.equal(m.$schema, "https://antigravity.google/schemas/v1/plugin.json");
+  assert.match(m.name, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+  for (const k of ["displayName", "description", "version", "logo", "author"]) assert.ok(m[k], `${k} required for the Marketplace`);
+  assert.ok(m.description.length >= 120 && m.description.length <= 160, "description 120-160 characters");
+  assert.equal(m.version, claude.version);
+  assert.ok(m.suggestedPrompts.length <= 3 && m.suggestedPrompts.every((p) => /\S/.test(p)));
+  assert.match(m.homepage, /^https:\/\//);
+  assert.match(m.author.url, /^https:\/\//);
+  for (const k of m.keywords) assert.equal(k, k.toLowerCase());
+  const allowed = ["$schema", "name", "displayName", "description", "version", "disabled", "logo", "suggestedPrompts", "skills", "author", "homepage", "repository", "license", "keywords", "extensions"];
+  for (const k of Object.keys(m)) assert.ok(allowed.includes(k), `unknown field ${k}`);
+
+  assert.match(m.logo, /^(?![A-Za-z][A-Za-z0-9+.-]*:)(?!\/)\S.*\.png$/);
+  const buf = readFileSync(P("antigravity", m.logo));
+  assert.equal(buf.subarray(1, 4).toString(), "PNG");
+  const w = buf.readUInt32BE(16), h = buf.readUInt32BE(20);
+  assert.equal(w, h, "square logo");
+  assert.ok(w >= 128, "logo at least 128x128");
+
+  const mcp = read("antigravity", "mcp_config.json");
+  assert.deepEqual(mcp, { mcpServers: { hookie: { url: MCP_URL } } });
+});
+
+test("all listings share one description and the same prompts", () => {
+  assert.equal(read("copilot", "plugin.json").description, DESCRIPTION);
+  assert.equal(read("opencode", "package.json").description, DESCRIPTION);
+  assert.deepEqual(read("antigravity", "plugin.json").suggestedPrompts, PROMPTS);
+});
+
+test("opencode: npm package that ships what it imports", () => {
+  const p = read("opencode", "package.json");
+  assert.equal(p.name, "@hookieai/opencode");
+  assert.equal(p.version, claude.version);
+  assert.equal(p.type, "module");
+  assert.deepEqual(p.exports, { ".": "./index.js" });
+  assert.ok(p.keywords.includes("opencode-plugin"));
+  for (const f of p.files) assert.ok(existsSync(P("opencode", f)), f);
+  assert.ok(!p.dependencies, "no runtime dependencies");
+  assert.equal(p.repository.directory, "packages/opencode");
+});
+
+/** A stand-in for the parts of the OpenCode plugin context the plugin uses. */
+function fakeContext(servers = {}, skills = []) {
+  const editor = (store) => ({
+    get: (k) => store.get(k),
+    set: (k, v) => store.set(k, v),
+    add: (s) => store.set(s.id, s),
+  });
+  const mcp = new Map(Object.entries(servers));
+  const sk = new Map(skills.map((s) => [s.id, s]));
+  return {
+    mcp: { transform: async (cb) => (cb(editor(mcp)), { dispose: async () => {} }) },
+    skill: { transform: async (cb) => (cb(editor(sk)), { dispose: async () => {} }) },
+    _mcp: mcp,
+    _skills: sk,
+  };
+}
+
+test("opencode: setup adds Hookie's MCP server and the five skills", async () => {
+  const mod = await import(pathToFileURL(P("opencode", "index.js")).href);
+  assert.equal(mod.default.id, "hookie");
+  const ctx = fakeContext();
+  await mod.default.setup(ctx);
+  assert.deepEqual(ctx._mcp.get("hookie"), { type: "remote", url: MCP_URL });
+  assert.deepEqual([...ctx._skills.keys()].sort(), SKILLS);
+  const setup = ctx._skills.get("hookie-setup");
+  assert.equal(setup.name, "hookie-setup");
+  assert.ok(setup.description.length > 0);
+  assert.ok(statSync(setup.path).isFile() && setup.path.endsWith(join("hookie-setup", "SKILL.md")));
+  assert.doesNotMatch(setup.content, /^---/, "content is the body, without front matter");
+});
+
+test("opencode: a server or skill the user already configured is left alone", async () => {
+  const mod = await import(pathToFileURL(P("opencode", "index.js")).href);
+  const mine = { type: "remote", url: "https://example.test/mcp" };
+  const ctx = fakeContext({ hookie: mine }, [{ id: "hookie-sync", name: "hookie-sync", content: "mine" }]);
+  await mod.default.setup(ctx);
+  assert.equal(ctx._mcp.get("hookie"), mine);
+  assert.equal(ctx._skills.get("hookie-sync").content, "mine");
+});

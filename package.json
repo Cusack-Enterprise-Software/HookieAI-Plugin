@@ -7,7 +7,9 @@
   "license": "Apache-2.0",
   "scripts": {
     "test": "node --test tests/*.test.mjs",
-    "build:codex": "node scripts/build-codex.mjs"
+    "build:codex": "node scripts/build-codex.mjs",
+    "build:packages": "node scripts/build-packages.mjs",
+    "check:packages": "node scripts/build-packages.mjs --check"
   },
   "engines": {
     "node": ">=18"

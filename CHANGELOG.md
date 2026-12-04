@@ -15,6 +15,9 @@
 - A Codex package for OpenAI's plugin directory: `node scripts/build-codex.mjs` builds a skills-only ZIP
   (setup, status and sync as skills; no hooks) from this repository. `SUBMITTING.md` covers both
   directories' submission steps.
+- Packages for GitHub Copilot (Agent Plugins 1.0, for awesome-copilot), Antigravity (its Marketplace)
+  and OpenCode (npm `@hookieai/opencode`, an OpenCode 2 server plugin), built into `packages/` by
+  `npm run build:packages` from the same portable skills; `SUBMITTING.md` covers each directory.
 
 ## 0.1.1
 
