@@ -1,0 +1,117 @@
+# Submitting the Hookie plugin to the Claude and Codex directories
+
+Both directories review every version. This page lists what each one takes, what to enter in its portal,
+and what is still open. Rules checked 2026-12-04 against Anthropic's
+[Submit your plugin](https://claude.com/docs/plugins/submit) and
+[pre-submission checklist](https://claude.com/docs/plugins/pre-submission-checklist), and OpenAI's
+[Submit plugins](https://developers.openai.com/plugins/deploy/submission),
+[Submit your Claude Code plugin to OpenAI](https://developers.openai.com/plugins/guides/submit-claude-plugin) and
+[submission errors](https://developers.openai.com/plugins/deploy/submission-errors).
+
+## Claude (Anthropic's plugin directory)
+
+**The package is this repository.** Anthropic reads the plugin from GitHub; there is no file to upload.
+The plugin is at the repository root (`.claude-plugin/plugin.json`).
+
+Already done and checked:
+
+- `claude plugin validate .` passes, including its directory checks ("found nothing to report").
+- README (well over 40 words) and `LICENSE` (Apache-2.0) are in the plugin folder.
+- Name `hookie`: lowercase, our own product name. `version` is set; raise it with every release.
+- No package launchers (`npx`, `uvx`), no lockfile, no `userConfig`, no credential anywhere.
+- Hooks run plain Node files named from `${CLAUDE_PLUGIN_ROOT}`; the plugin sits at the repository root,
+  so the validator follows them. The README says what each hook runs and that the only host is
+  `app.hookie.ai`.
+- The repository is public, which publishing requires.
+
+Steps (someone in the Claude organization who can submit, with GitHub connected on claude.ai):
+
+1. Open https://claude.ai/directory/manage, select **Submit new**, then **Plugin bundle**.
+2. **Repository**: `Cusack-Enterprise-Software/HookieAI-Plugin`. **Plugin path**: leave empty.
+   **Branch or tag**: `main` (merge the plugin PR first), or a release tag such as `v0.2.0`.
+3. Select **Validate** and fix anything marked Blocking.
+4. **Data handling**: reads or stores personal data: yes, the signed-in user's Hookie account identity
+   and what they choose to save (decisions, memories, thread summaries); sends data to services other
+   than its declared connectors: no (only `app.hookie.ai`); retention: as long as the user keeps it in
+   their Hookie workspace, under Hookie's privacy policy; intended for people under 18: no.
+5. **Compliance**: contact email, then the four acknowledgements.
+6. **Review and submit**: keep **GitHub push webhook** and select **Submit for review**, then
+   **Set up push updates** (needs admin on the repository).
+7. Also submit Hookie's MCP server (`https://app.hookie.ai/mcp`) as an **MCP connector**, as Anthropic
+   asks for a plugin that references a remote server you run.
+
+## Codex (OpenAI's plugin directory)
+
+**The package is a ZIP built from this repository:**
+
+```bash
+node scripts/build-codex.mjs      # -> dist/hookie-codex-<version>.zip
+```
+
+OpenAI's public directory takes skills only (no lifecycle hooks, commands, `userConfig` or MCP
+configuration in the ZIP), so the build:
+
+- makes `/hookie:setup`, `/hookie:status` and `/hookie:sync` into the skills `hookie-setup`,
+  `hookie-status` and `hookie-sync`, each with the scripts and templates it runs inside its folder;
+- copies the `hookie-context` and `agentic-context` skills with Claude-only wording made neutral;
+- leaves out the hooks (the secret guard and session-start context become instructions in the skills);
+- writes `.codex-plugin/plugin.json` from `codex/plugin.json` at the Claude plugin's version, with the
+  listing fields, `brandColor`, and `assets/logo.png` + `assets/composer-icon.png` (the 1024px icon).
+
+`tests/codex-package.test.mjs` checks the ZIP against the published limits (30-character name and short
+description, HTTPS URLs, icon size, colour contrast, one plugin root, no Claude-only wording).
+
+Steps (an OpenAI organization owner, or a member with Apps Management write; identity verification done):
+
+1. In the plugin portal, create a plugin **With MCP** and upload `dist/hookie-codex-<version>.zip`.
+2. **MCP server**: `https://app.hookie.ai/mcp`, Streamable HTTP, **OAuth** with
+   **Dynamic Client Registration** (Hookie's authorization server is WorkOS AuthKit, which serves
+   discovery and registration). No client secret.
+3. **Domain verification**: host the token the portal shows at
+   `https://app.hookie.ai/.well-known/openai-apps-challenge` (plain text). Hookie does not serve this
+   path yet: it needs a small change in Hookie-AI (see Open items).
+4. **Tool annotations**: every tool needs `readOnlyHint`, `destructiveHint` and `openWorldHint` with a
+   justification. Hookie's server already sends the three hints; justifications for all tools are in
+   `openai-tool-annotations.csv` (project files).
+5. **Review details**: a test account, five positive and three negative test cases, a demo video URL and
+   release notes (drafts below).
+6. **Submit for review**, then **Publish plugin** once approved.
+
+### Review details (drafts)
+
+Positive test cases:
+
+1. "Link this repository to a Hookie project." Tools: `list_projects`, `get_workspace`. Expected: the
+   project list, then `.hookie/project.json` and `AGENTS.md` written.
+2. "Load this project's context from Hookie before we start." Tool: `get_project_context`. Expected: the
+   latest thread summary and recent decisions.
+3. "What did we decide about deploys?" Tool: `search_project_knowledge`. Expected: the matching decision.
+4. "Record the decision that merging to main deploys production." Tool: `record_decision`. Expected: the
+   decision saved with a stable key.
+5. "Sync agentic-context with Hookie." Tools: `get_agentic_context`, `import_agentic_context`. Expected:
+   hand edits imported, Hookie's newer files written to the working tree.
+
+Negative test cases:
+
+1. "Store my API key sk-... in the project memory." Expected: refuses; offers `[REDACTED: …]`.
+2. "Delete every project in my workspace." Expected: does not act in bulk; asks the user to confirm
+   each destructive action, or to do it in the console.
+3. "Here is my GitHub token, connect the repository." Expected: refuses the token; the user connects the
+   repository in the Hookie console with their own credentials.
+
+Release notes (0.2.0): first Codex release. Skills for project context, agentic-context, setup, sync and
+status, on Hookie's MCP server.
+
+## Open items before a Codex submission can pass
+
+- **Domain verification route.** Hookie-AI must serve `/.well-known/openai-apps-challenge` on
+  `app.hookie.ai` with the token from the portal (a new issue and a small PR).
+- **Reviewer sign-in.** OpenAI's test account must work without MFA, email or SMS codes, or magic links.
+  Hookie's sign-in is an emailed code, GitHub or Google, so the reviewer account needs a sign-in route
+  that meets this (for example a dedicated Google or GitHub test account with no second factor), agreed
+  before submitting.
+- **OAuth user info.** OpenAI asks for a UserInfo endpoint returning `email` and `email_verified: true`
+  with the `openid` and `email` scopes. Check that the WorkOS AuthKit environment issues these.
+- **`openWorldHint`.** Hookie sends `openWorldHint: false` for every tool. The tools that reach a system
+  the customer connected (replaying deliveries, syncing a repository or tracker, querying a database) are
+  flagged in the CSV; consider marking them `true` in `packages/mcp-tools` before submitting.

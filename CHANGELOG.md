@@ -12,6 +12,9 @@
   claim the work, write back, leave a hand-off note (hookie-ai #769). `scripts/write-block.mjs` writes it
   for Codex, Cursor and other MCP clients.
 - The `agentic-context/` templates and skill describe Hookie first, git as the fallback.
+- A Codex package for OpenAI's plugin directory: `node scripts/build-codex.mjs` builds a skills-only ZIP
+  (setup, status and sync as skills; no hooks) from this repository. `SUBMITTING.md` covers both
+  directories' submission steps.
 
 ## 0.1.1
 

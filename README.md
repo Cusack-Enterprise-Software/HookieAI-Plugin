@@ -138,6 +138,10 @@ load context at the start, claim the work, record decisions and memories as it g
 hand-off note (a thread summary) at the end. Running the script again replaces the block in place.
 Setup guides for Codex, Cursor and other clients are at https://docs.hookie.ai.
 
+For Codex there is also a plugin package: `node scripts/build-codex.mjs` builds a skills-only ZIP from this
+repository (`codex/` holds its manifest and the setup, status and sync skills). `SUBMITTING.md` describes
+how both packages are submitted to the Claude and Codex plugin directories.
+
 ## Privacy
 
 - **No tokens in the plugin.** The plugin connects to `https://app.hookie.ai/mcp`, and each person signs in with
@@ -155,6 +159,7 @@ Setup guides for Codex, Cursor and other clients are at https://docs.hookie.ai.
 
 ```
 npm test
+npm run build:codex   # dist/hookie-codex-<version>.zip
 ```
 
 The tests use only Node's built-in test runner. Test fixtures build fake credentials at run time, so the
