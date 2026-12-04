@@ -12,6 +12,12 @@
 // in CLAUDE.md / AGENTS.md. It only stops the archive drifting out of shape or
 // leaking a secret.
 //
+// Hookie is primary for the folder and git is the fallback: files Hookie
+// renders (thread summaries, README rows, DECISIONS.md lines ending in a
+// <!-- hookie:decision ... --> marker) are committed by agents and checked
+// here like any other, so a summary recorded in Hookie without its Thread,
+// Dates and Status lines fails the same way a hand-written one would.
+//
 // Run:  node .github/scripts/check-agentic-context.mjs [path/to/agentic-context]
 // With no argument it checks agentic-context/ at the repository root (two
 // levels above this script), or AGENTIC_CONTEXT_DIR when that is set.

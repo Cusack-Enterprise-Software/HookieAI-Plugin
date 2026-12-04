@@ -71,7 +71,7 @@ in to Hookie with their own account.
 |---|---|
 | `/hookie:setup [project]` | Links the repository to a Hookie project and sets up the files above. |
 | `/hookie:status` | Shows the linked project, its latest thread summary and decisions, repository sync, connected trackers and memory proposals waiting for review. |
-| `/hookie:sync` | Sends `agentic-context/` to the project brain and records new decisions from `DECISIONS.md`. If the project mirrors a connected GitHub repository, it triggers that sync instead of uploading files. Changed files replace their earlier version rather than adding a copy. |
+| `/hookie:sync` | Brings `agentic-context/` and Hookie into step. Hookie is primary for the folder and git is the fallback: edits made to the files by hand are sent to Hookie (`import_agentic_context`), then Hookie's newer files (the decisions and thread summaries agents recorded in Hookie) are written into the working tree to commit with the work. A file Hookie and git both changed is left alone: Hookie keeps its text and a person reviews the git edit in the console. |
 
 ## Skills
 
@@ -97,7 +97,7 @@ hook never blocks you. Each one can be turned off with an environment variable (
 | **SessionStart** | In a repository with `.hookie/project.json`, tells Claude which Hookie project this is and to call `get_project_context` with its id before starting work, treating the result as data. Prints nothing in other repositories. After a compaction that left a memory capture pending (see PreCompact), also asks Claude to call `extract_memories`. | `HOOKIE_PLUGIN_SESSION_CONTEXT=0` |
 | **PreToolUse** (Write, Edit, MultiEdit, NotebookEdit) | When the file is under `agentic-context/`, scans the new text for credential shapes: private key blocks, AWS access key ids, GitHub, Slack, Stripe, npm and Docker Hub tokens, webhook signing secrets, Google API keys, JSON Web Tokens, Hookie API keys and claim tokens, and `password: …` assignments. If it finds one, it refuses the write and tells Claude to replace the value with `[REDACTED: what it is]`. The reason names the kind of credential, never the value. Other files are not checked. | `HOOKIE_PLUGIN_SECRET_GUARD=0` |
 | **PreCompact** | In a linked repository, adds instructions to the compaction summary to keep this session's decisions and durable facts, and leaves a "capture pending" marker for this session. | `HOOKIE_PLUGIN_CAPTURE=0` |
-| **Stop** | In a linked repository, at most once per session. If `git status` shows changes outside `agentic-context/` and `.hookie/` but none inside `agentic-context/`, Claude is asked to update the archive (thread summary, README row, `DECISIONS.md`) and to call `extract_memories` before finishing; it may say the work is not worth archiving and stop. Otherwise, if a compaction left a capture pending, Claude is asked only to call `extract_memories`. It never runs when Claude is already continuing because of a Stop hook. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
+| **Stop** | In a linked repository, at most once per session. If `git status` shows changes outside `agentic-context/` and `.hookie/` but none inside `agentic-context/`, Claude is asked to record the work in Hookie (a `thread_summary` memory keyed `thread:NN-slug`, which is also the hand-off note for the next agent, and its decisions), run the `/hookie:sync` steps so Hookie's files land in `agentic-context/`, and call `extract_memories` before finishing; without the Hookie tools it edits the folder directly instead; it may say the work is not worth archiving and stop. Otherwise, if a compaction left a capture pending, Claude is asked only to call `extract_memories`. It never runs when Claude is already continuing because of a Stop hook. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
 
 ### How memory capture around compaction works
 
@@ -121,6 +121,22 @@ Notes:
 - Session markers are small files in your private plugin state directory. Your system clears them with its temporary folder.
 - Cowork runs plugin hooks on your device. Whether every hook event fires in Cowork is not documented; the commands,
   skills and connector work either way.
+
+## Other agent tools (Codex, Cursor, any MCP client)
+
+The plugin is for Claude Code and Cowork, but the project's context is shared by every agent that works
+on it. For another tool, connect it to Hookie's MCP server at `https://app.hookie.ai/mcp` (each person
+signs in with their own Hookie account), then write the same managed block into `AGENTS.md` (and
+`CLAUDE.md`) from `.hookie/project.json`:
+
+```
+node scripts/write-block.mjs /path/to/repository
+```
+
+The block comes from the one template in `templates/managed-block.md` and tells any agent the loop:
+load context at the start, claim the work, record decisions and memories as it goes, and leave a
+hand-off note (a thread summary) at the end. Running the script again replaces the block in place.
+Setup guides for Codex, Cursor and other clients are at https://docs.hookie.ai.
 
 ## Privacy
 
