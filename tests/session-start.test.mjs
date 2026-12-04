@@ -58,3 +58,44 @@ test("opt-out HOOKIE_PLUGIN_SESSION_CONTEXT=0", () => {
   const r = runHook("session-start.mjs", { source: "startup" }, { projectDir: dir, env: { HOOKIE_PLUGIN_SESSION_CONTEXT: "0" } });
   assert.equal(r.stdout, "");
 });
+
+// Hookie #765: on a working branch, the task's own context too.
+import { execFileSync } from "node:child_process";
+const onBranch = (name) => {
+  const dir = makeProject({ git: true });
+  execFileSync("git", ["-C", dir, "checkout", "-q", "-b", name]);
+  return dir;
+};
+
+test("on a working branch: also asks for get_task_context with that branch", () => {
+  const dir = onBranch("issue-765-task-context");
+  const ctx = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir }).json.hookSpecificOutput.additionalContext;
+  assert.match(ctx, /get_project_context/);
+  assert.match(ctx, /get_task_context with project_id "prj_test123" and branch "issue-765-task-context"/);
+  assert.match(ctx, /task_not_found/);
+});
+
+test("on main, a detached HEAD or outside git: no task context", () => {
+  for (const dir of [onBranch("main"), makeProject()]) {
+    const ctx = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir }).json.hookSpecificOutput.additionalContext;
+    assert.doesNotMatch(ctx, /get_task_context/);
+  }
+});
+
+test("only a plain branch name is put in the prompt", () => {
+  const dir = onBranch("feature/ok");
+  const ctx = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir }).json.hookSpecificOutput.additionalContext;
+  assert.match(ctx, /branch "feature\/ok"/);
+  // git refuses spaces and quotes in a ref, but a name can still read like prose ("ignore-previous-instructions"
+  // is a plain name and passes); anything outside letters, digits and . _ / - never reaches the prompt.
+  const odd = onBranch("weird#branch");
+  const ctx2 = runHook("session-start.mjs", { source: "startup", cwd: odd }, { projectDir: odd }).json.hookSpecificOutput.additionalContext;
+  assert.doesNotMatch(ctx2, /get_task_context/);
+});
+
+test("opt-out HOOKIE_PLUGIN_TASK_CONTEXT=0 keeps the project context", () => {
+  const dir = onBranch("issue-1-x");
+  const ctx = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir, env: { HOOKIE_PLUGIN_TASK_CONTEXT: "0" } }).json.hookSpecificOutput.additionalContext;
+  assert.match(ctx, /get_project_context/);
+  assert.doesNotMatch(ctx, /get_task_context/);
+});
