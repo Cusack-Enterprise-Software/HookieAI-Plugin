@@ -76,6 +76,9 @@ Read `${CLAUDE_PLUGIN_ROOT}/templates/managed-block.md` and fill in `{{PROJECT_S
 - If the file does not exist, create it with the block.
 
 Never change text outside the markers. Running setup twice must leave the same result as running it once.
+If Node is available, `node "${CLAUDE_PLUGIN_ROOT}/scripts/write-block.mjs"` in the repository root does
+exactly this for both files from `.hookie/project.json`; other agent tools (Codex, Cursor) use the same
+script, so the block is the same everywhere.
 
 ## 6. Offer the CI check
 
@@ -109,6 +112,9 @@ Teammates who trust the folder are offered the plugin the next time they open Cl
 signs in to Hookie with their own account; nobody shares a token.
 
 ## 8. Finish
+
+Then run `/hookie:sync` once: it seeds Hookie's copy of `agentic-context/` from the working tree, so
+Hookie is primary for the folder from here on.
 
 Run `node .github/scripts/check-agentic-context.mjs` if you added it. Then tell the user, in a few lines:
 

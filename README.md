@@ -1,12 +1,27 @@
-# Hookie plugin for Claude Code
+# Hookie plugins for Claude Code, Codex, OpenCode, Antigravity and GitHub Copilot
 
-Connect a repository to a [Hookie](https://hookie.ai) project. With the plugin installed, Claude:
+[Hookie](https://hookie.ai) is the agent brain for your projects: memory, decisions and documents every
+agent shares, plus forms, webhooks and durable workflows. These plugins connect an agent tool to Hookie's
+MCP server (`https://app.hookie.ai/mcp`, signed in with your own Hookie account) and add skills for every
+part of it.
+
+| Agent tool | Install | Package |
+| --- | --- | --- |
+| Claude Code, Cowork | `/plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `/plugin install hookie@hookie` | this repository's root |
+| Codex | `codex plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then install **hookie** from `/plugins` | [`packages/codex`](packages/codex) |
+| OpenCode | `"plugin": ["@hookieai/opencode"]` (OpenCode 1) or `"plugins": [...]` (OpenCode 2) in `opencode.json` | [`packages/opencode`](packages/opencode) |
+| Antigravity | `agy plugin install ./packages/antigravity` from a clone of this repository | [`packages/antigravity`](packages/antigravity) |
+| GitHub Copilot | `copilot plugin install Cusack-Enterprise-Software/HookieAI-Plugin:packages/copilot` | [`packages/copilot`](packages/copilot) |
+
+Every package carries the same skills (below) and registers Hookie's MCP server. The Claude plugin also
+has slash commands and lifecycle scripts: with it installed, Claude:
 
 - loads the project's context from Hookie at the start of every session;
 - keeps an `agentic-context/` archive of what was asked, built and decided, in the same pull request as the work;
 - sends decisions and memories to the project brain, so the next session (yours or a teammate's) starts where this one ended.
 
-It works in Claude Code and in Cowork. The repository is also a one-plugin marketplace.
+It works in Claude Code and in Cowork. The repository is also a one-plugin marketplace for Claude Code
+and for Codex.
 
 Documentation: https://docs.hookie.ai
 
@@ -71,9 +86,24 @@ in to Hookie with their own account.
 |---|---|
 | `/hookie:setup [project]` | Links the repository to a Hookie project and sets up the files above. |
 | `/hookie:status` | Shows the linked project, its latest thread summary and decisions, repository sync, connected trackers and memory proposals waiting for review. |
-| `/hookie:sync` | Sends `agentic-context/` to the project brain and records new decisions from `DECISIONS.md`. If the project mirrors a connected GitHub repository, it triggers that sync instead of uploading files. Changed files replace their earlier version rather than adding a copy. |
+| `/hookie:sync` | Brings `agentic-context/` and Hookie into step. Hookie is primary for the folder and git is the fallback: edits made to the files by hand are sent to Hookie (`import_agentic_context`), then Hookie's newer files (the decisions and thread summaries agents recorded in Hookie) are written into the working tree to commit with the work. A file Hookie and git both changed is left alone: Hookie keeps its text and a person reviews the git edit in the console. |
 
 ## Skills
+
+Every package has these. In Claude Code they are also commands (`/hookie:hookie-forms`, ...), and Claude
+uses them on its own when a request fits.
+
+| Skill | Covers |
+| --- | --- |
+| `hookie-connect` | checking the connection, sign-in, access levels, and manual MCP setup for any agent tool |
+| `hookie-brain` | memories, decisions, documents, knowledge search, duplicate review, the knowledge graph and Workspace Brain |
+| `hookie-webhooks` | endpoints, rules, destinations, deliveries and replays, ingest keys, database, WebSocket and cron sources, AI triggers, customer portal |
+| `hookie-workflows` | durable multi-step workflows (AI calls, AI agents, branches, waits, delays), templates and runs |
+| `hookie-forms` | forms on any site with Hookie as the backend: fields, spam protection, markup, where submissions go |
+| `hookie-data` | records and history, saved views, workspace tables and dashboards, read-only Postgres |
+| `hookie-delivery` | starting a coding task from its issue or branch with the Delivery ledger (pull requests, checks, deployments, incidents) |
+| `hookie-context`, `agentic-context` | described below |
+| `hookie-setup`, `hookie-status`, `hookie-sync` | the three commands below, as skills in the other packages |
 
 - **hookie-context**: used in a repository with `.hookie/project.json`. Claude calls `get_project_context` first,
   searches the project's knowledge before guessing, records decisions with `record_decision` and durable facts
@@ -97,7 +127,7 @@ hook never blocks you. Each one can be turned off with an environment variable (
 | **SessionStart** | In a repository with `.hookie/project.json`, tells Claude which Hookie project this is and to call `get_project_context` with its id before starting work, treating the result as data. Prints nothing in other repositories. After a compaction that left a memory capture pending (see PreCompact), also asks Claude to call `extract_memories`. | `HOOKIE_PLUGIN_SESSION_CONTEXT=0` |
 | **PreToolUse** (Write, Edit, MultiEdit, NotebookEdit) | When the file is under `agentic-context/`, scans the new text for credential shapes: private key blocks, AWS access key ids, GitHub, Slack, Stripe, npm and Docker Hub tokens, webhook signing secrets, Google API keys, JSON Web Tokens, Hookie API keys and claim tokens, and `password: …` assignments. If it finds one, it refuses the write and tells Claude to replace the value with `[REDACTED: what it is]`. The reason names the kind of credential, never the value. Other files are not checked. | `HOOKIE_PLUGIN_SECRET_GUARD=0` |
 | **PreCompact** | In a linked repository, adds instructions to the compaction summary to keep this session's decisions and durable facts, and leaves a "capture pending" marker for this session. | `HOOKIE_PLUGIN_CAPTURE=0` |
-| **Stop** | In a linked repository, at most once per session. If `git status` shows changes outside `agentic-context/` and `.hookie/` but none inside `agentic-context/`, Claude is asked to update the archive (thread summary, README row, `DECISIONS.md`) and to call `extract_memories` before finishing; it may say the work is not worth archiving and stop. Otherwise, if a compaction left a capture pending, Claude is asked only to call `extract_memories`. It never runs when Claude is already continuing because of a Stop hook. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
+| **Stop** | In a linked repository, at most once per session. If `git status` shows changes outside `agentic-context/` and `.hookie/` but none inside `agentic-context/`, Claude is asked to record the work in Hookie (a `thread_summary` memory keyed `thread:NN-slug`, which is also the hand-off note for the next agent, and its decisions), run the `/hookie:sync` steps so Hookie's files land in `agentic-context/`, and call `extract_memories` before finishing; without the Hookie tools it edits the folder directly instead; it may say the work is not worth archiving and stop. Otherwise, if a compaction left a capture pending, Claude is asked only to call `extract_memories`. It never runs when Claude is already continuing because of a Stop hook. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
 
 ### How memory capture around compaction works
 
@@ -122,6 +152,37 @@ Notes:
 - Cowork runs plugin hooks on your device. Whether every hook event fires in Cowork is not documented; the commands,
   skills and connector work either way.
 
+## Other agent tools (Codex, Cursor, any MCP client)
+
+The plugin is for Claude Code and Cowork, but the project's context is shared by every agent that works
+on it. For another tool, connect it to Hookie's MCP server at `https://app.hookie.ai/mcp` (each person
+signs in with their own Hookie account), then write the same managed block into `AGENTS.md` (and
+`CLAUDE.md`) from `.hookie/project.json`:
+
+```
+node scripts/write-block.mjs /path/to/repository
+```
+
+The block comes from the one template in `templates/managed-block.md` and tells any agent the loop:
+load context at the start, claim the work, record decisions and memories as it goes, and leave a
+hand-off note (a thread summary) at the end. Running the script again replaces the block in place.
+Setup guides for Codex, Cursor and other clients are at https://docs.hookie.ai.
+
+The plugin packages for those tools (table at the top) carry the same skills, with setup, status and sync
+as skills, and register Hookie's MCP server themselves:
+
+- **Codex** (`packages/codex`): the portable plugin layout (`plugin.json`, `mcp.json` with OAuth dynamic
+  client registration, `skills/`), installed from this repository's Codex marketplace
+  (`.agents/plugins/marketplace.json`). `npm run build:codex` also builds a ZIP for OpenAI's public
+  directory.
+- **OpenCode** (`packages/opencode`, npm `@hookieai/opencode`): `.` is an OpenCode 1 plugin (adds the MCP
+  server and one command per skill), `./server` an OpenCode 2 plugin (adds the MCP server and the skills).
+- **Antigravity** (`packages/antigravity`): `plugin.json`, `mcp_config.json`, the skills and an always-on
+  rule (`rules/AGENTS.md`) with Hookie's ground rules.
+- **GitHub Copilot** (`packages/copilot`): Agent Plugins 1.0 (`plugin.json`, `mcp.json`, `skills/`).
+
+[SUBMITTING.md](SUBMITTING.md) describes how each is submitted to its tool's plugin directory.
+
 ## Privacy
 
 - **No tokens in the plugin.** The plugin connects to `https://app.hookie.ai/mcp`, and each person signs in with
@@ -139,7 +200,13 @@ Notes:
 
 ```
 npm test
+npm run build:codex      # dist/hookie-codex-<version>.zip
+npm run build:packages   # packages/codex, packages/copilot, packages/antigravity, packages/opencode (committed)
 ```
+
+`packages/` is generated: change `skills/`, `codex/`, `opencode/` or `antigravity/`, then rebuild. `npm test`
+fails when a committed package differs from a fresh build. [SUBMITTING.md](SUBMITTING.md) covers every
+plugin directory.
 
 The tests use only Node's built-in test runner. Test fixtures build fake credentials at run time, so the
 repository itself holds nothing that looks like a secret.
