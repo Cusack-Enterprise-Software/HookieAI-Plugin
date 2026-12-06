@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.1
 
 - SessionStart on a working branch also asks Claude to call `get_task_context` (Hookie #765) with that branch:
   the task's issue and links, its pull requests, the latest failed check and the project's conventions.

@@ -1,6 +1,6 @@
 {
   "name": "@hookieai/opencode",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Hookie for your agents: a shared project brain (memory, decisions, documents) plus forms, webhooks and durable workflows, through one MCP server.",
   "type": "module",
   "license": "Apache-2.0",
