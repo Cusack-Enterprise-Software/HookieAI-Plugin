@@ -1,7 +1,7 @@
 {
   "name": "hookie",
   "displayName": "Hookie",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Hookie for Claude: a shared project brain (memory, decisions, documents) plus forms, webhooks and durable workflows. Loads project context at session start and keeps an agentic-context archive with every change.",
   "author": {
     "name": "Hookie",

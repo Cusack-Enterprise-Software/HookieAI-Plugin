@@ -3,7 +3,7 @@
   "name": "hookie",
   "displayName": "Hookie",
   "description": "Hookie for your agents: a shared project brain (memory, decisions, documents) plus forms, webhooks and durable workflows, through one MCP server.",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "logo": "assets/logo.png",
   "suggestedPrompts": [
     "Load this project's context from Hookie before we start.",
