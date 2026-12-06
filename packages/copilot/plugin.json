@@ -1,0 +1,24 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hookie",
+  "version": "0.3.0",
+  "description": "Hookie for your agents: a shared project brain (memory, decisions, documents) plus forms, webhooks and durable workflows, through one MCP server.",
+  "author": {
+    "name": "Hookie",
+    "url": "https://hookie.ai"
+  },
+  "homepage": "https://hookie.ai",
+  "repository": "https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "hookie",
+    "mcp",
+    "agent-brain",
+    "memory",
+    "project-context",
+    "forms",
+    "webhooks",
+    "workflows",
+    "agentic-context"
+  ]
+}

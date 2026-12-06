@@ -1,0 +1,48 @@
+{
+  "name": "hookie",
+  "version": "{{VERSION}}",
+  "description": "Hookie for Codex: your agents' shared brain (project memory, decisions and documents), plus forms, webhooks and durable workflows, through Hookie's MCP server.",
+  "author": {
+    "name": "Hookie",
+    "url": "https://hookie.ai"
+  },
+  "homepage": "https://hookie.ai",
+  "repository": "https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "hookie",
+    "mcp",
+    "agent-brain",
+    "memory",
+    "project-context",
+    "forms",
+    "webhooks",
+    "workflows",
+    "agentic-context"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Hookie",
+    "shortDescription": "Agent brain for your projects",
+    "longDescription": "Hookie is the agent brain for your projects: memory, decisions and documents every agent shares, plus forms, webhooks and durable workflows, all through one MCP server.\n\nThe plugin's skills:\n- hookie-connect checks the connection, explains sign-in and access levels, and gives the setup for any agent tool.\n- hookie-context and hookie-brain load a project's context, search its knowledge, and record memories, decisions and documents.\n- hookie-webhooks receives, routes, delivers and replays events; hookie-workflows builds durable multi-step automations with AI steps; hookie-forms puts a form on any site with Hookie as its backend; hookie-data queries records, workspace tables, dashboards and connected Postgres.\n- hookie-delivery starts a coding task from its issue or branch with the project's ledger of pull requests, checks, deployments and incidents.\n- hookie-setup links a repository to a Hookie project; agentic-context, hookie-sync and hookie-status keep its agentic-context/ archive in step with Hookie.\n\nYou sign in with your own Hookie account. A new agent starts read-only; widen its access in the Hookie console when you want it to write. Integrations always use your own credentials, connected in the console.",
+    "developerName": "Hookie",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://hookie.ai",
+    "supportURL": "https://hookie.ai/contact",
+    "privacyPolicyURL": "https://hookie.ai/legal/privacy",
+    "termsOfServiceURL": "https://hookie.ai/legal/terms",
+    "defaultPrompt": [
+      "Load this project's context from Hookie before we start.",
+      "Build a contact form on Hookie that posts to Slack.",
+      "Why did my last webhook delivery fail?"
+    ],
+    "brandColor": "#2B56A1",
+    "brandColorDark": "#749ADC",
+    "composerIcon": "./assets/composer-icon.png",
+    "logo": "./assets/logo.png"
+  }
+}

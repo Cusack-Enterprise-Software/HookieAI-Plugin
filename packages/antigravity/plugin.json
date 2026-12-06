@@ -1,0 +1,31 @@
+{
+  "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+  "name": "hookie",
+  "displayName": "Hookie",
+  "description": "Hookie for your agents: a shared project brain (memory, decisions, documents) plus forms, webhooks and durable workflows, through one MCP server.",
+  "version": "0.3.0",
+  "logo": "assets/logo.png",
+  "suggestedPrompts": [
+    "Load this project's context from Hookie before we start.",
+    "Build a contact form on Hookie that posts to Slack.",
+    "Why did my last webhook delivery fail?"
+  ],
+  "author": {
+    "name": "Hookie",
+    "url": "https://hookie.ai"
+  },
+  "homepage": "https://hookie.ai",
+  "repository": "https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "hookie",
+    "mcp",
+    "agent-brain",
+    "memory",
+    "project-context",
+    "forms",
+    "webhooks",
+    "workflows",
+    "agentic-context"
+  ]
+}

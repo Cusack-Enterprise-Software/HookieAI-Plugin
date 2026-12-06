@@ -6,6 +6,11 @@ There is one folder per piece of work under `threads/`, and a decision log in
 
 ## Keeping it up to date
 
+Hookie keeps this folder first and git as the fallback. Agents record thread summaries and decisions
+in Hookie, which writes them here; `/hookie:sync` (or `get_agentic_context`) puts Hookie's files in the
+working tree to commit with the work, and edits made here by hand are read back into Hookie. Without
+Hookie, edit the folder directly as below.
+
 Every change that is worth remembering updates this folder in the same pull request:
 
 1. Add `threads/NN-short-slug/summary.md` (next free number). Start with a `# Title` line, then

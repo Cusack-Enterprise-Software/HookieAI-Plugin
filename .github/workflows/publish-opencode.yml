@@ -1,0 +1,73 @@
+name: publish @hookieai/opencode
+
+# Publishes packages/opencode to npm when a release is published, or by hand for an existing tag.
+# Authentication, in order:
+#   1. npm trusted publishing (OIDC): no secret. Set it up on npmjs.com under the package's
+#      Settings > Trusted publishing, naming this repository and this workflow file.
+#   2. The NPM_TOKEN repository secret: an npm granular access token with read and write on
+#      @hookieai and "bypass two-factor authentication" ticked. Needed for the first publish,
+#      because npm only offers trusted publishing for a package that already exists.
+# Either way, npm records provenance that links the package to this workflow run.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to publish, for example v0.3.0
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: publish-opencode
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: npm
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.release.tag_name || inputs.tag }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      # Trusted publishing needs npm 11.5.1 or later.
+      - run: npm install -g npm@^11.5.1
+      - run: npm test
+      - name: Check the package matches the tag
+        id: check
+        working-directory: packages/opencode
+        run: |
+          version=$(node -p "require('./package.json').version")
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::packages/opencode is $version but the tag is $TAG"
+            exit 1
+          fi
+          if npm view "@hookieai/opencode@$version" version >/dev/null 2>&1; then
+            echo "@hookieai/opencode@$version is already on npm; nothing to publish."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Publish
+        if: steps.check.outputs.skip != 'true'
+        working-directory: packages/opencode
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: npm publish --access public --provenance
+      - name: Confirm
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          for i in 1 2 3 4 5 6; do
+            v=$(npm view @hookieai/opencode version 2>/dev/null || true)
+            [ "v$v" = "$TAG" ] && { echo "npm now serves @hookieai/opencode@$v"; exit 0; }
+            sleep 10
+          done
+          echo "::error::npm does not show $TAG yet"; exit 1
