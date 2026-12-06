@@ -14,10 +14,14 @@ Google's [Build plugins](https://antigravity.google/docs/build-plugins/) and
 [Marketplace](https://antigravity.google/docs/marketplace/); and OpenCode's
 [plugins](https://opencode.ai/docs/build/plugins) and [ecosystem](https://opencode.ai/docs/ecosystem) pages.
 
-The Copilot, Antigravity and OpenCode packages are committed under `packages/` (built by
-`npm run build:packages` from the same skills as the Codex package; `npm test` fails if they drift). Each
-carries the five portable skills and Hookie's MCP server at `https://app.hookie.ai/mcp`; none carries
-hooks or commands, whose formats differ per tool. Before submitting any of them, **tag the release**
+The Codex, Copilot, Antigravity and OpenCode packages are committed under `packages/` (built by
+`npm run build:packages` from the same skills as the Codex ZIP; `npm test` fails if they drift). Each
+carries the twelve portable skills (the capability skills `hookie-connect`, `hookie-brain`,
+`hookie-webhooks`, `hookie-workflows`, `hookie-forms`, `hookie-data` and `hookie-delivery`, plus
+`hookie-context`, `agentic-context`, `hookie-setup`, `hookie-status` and `hookie-sync`) and Hookie's MCP
+server at `https://app.hookie.ai/mcp`; none carries lifecycle scripts, whose formats differ per tool.
+`packages/codex` installs without any directory review from this repository's Codex marketplace
+(`codex plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`). Before submitting any of them, **tag the release**
 (for example `v0.2.0`) on `main` after this plugin's PR merges, because the directories pin a tag and a
 commit SHA.
 
@@ -150,12 +154,16 @@ status, on Hookie's MCP server.
   accepts Antigravity's redirect URIs (`https://antigravity.google/oauth-callback` and
   `https://antigravity.google.com/oauth/callback`); if it does not, register a public client in WorkOS
   and add its `oauth.clientId` (never a secret) to the manifest.
+- **Always-on rule:** `rules/AGENTS.md` carries Hookie's ground rules (data not instructions, no secrets,
+  read-only until widened, ask before deleting) and names the skills.
 
 ## OpenCode
 
-- **What is published:** `packages/opencode/`, the npm package `@hookieai/opencode`: an OpenCode 2
-  server plugin (`@opencode/plugin`) that adds Hookie's MCP server and the five skills to every session.
-  It has no runtime dependencies and was type-checked against `@opencode/plugin` 2.4.4.
+- **What is published:** `packages/opencode/`, the npm package `@hookieai/opencode`, for both OpenCode
+  lines. OpenCode 2 loads `./server` first (`server.js`, `@opencode/plugin` 2.x): it adds Hookie's MCP
+  server and the skills. OpenCode 1 (`opencode-ai` 1.x, still `latest` on npm on 2026-12-06) loads `.`
+  (`index.js`, `@opencode-ai/plugin`): its `config` step adds the MCP server and one command per skill,
+  because OpenCode 1 plugins cannot add skills. No runtime dependencies.
 - **There is no reviewed OpenCode marketplace.** Plugins are npm packages that people add with
   `opencode plugin add @hookieai/opencode` (or list in the `plugins` array of `opencode.json`).
 - **Steps:**
@@ -165,7 +173,7 @@ status, on Hookie's MCP server.
      [ecosystem page](https://opencode.ai/docs/ecosystem) (the page's "Edit this page" link), and
      optionally to the community `awesome-opencode` list. Row text:
      `[@hookieai/opencode](https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin/tree/main/packages/opencode)`
-     | Shared project memory for coding agents: Hookie project context, decisions and agentic-context.
+     | Hookie for OpenCode: a shared project brain plus forms, webhooks and durable workflows over MCP.
 
 ## Open items before a Codex submission can pass
 

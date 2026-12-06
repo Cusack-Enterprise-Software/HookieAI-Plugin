@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0
+
+- Seven capability skills, in every package and in the Claude plugin: `hookie-connect` (connection,
+  sign-in, access levels, manual setup per agent tool), `hookie-brain` (memories, decisions, documents,
+  knowledge search, graph), `hookie-webhooks` (endpoints, rules, destinations, deliveries, sources,
+  triggers, portal), `hookie-workflows` (durable workflows, AI agents, templates, runs), `hookie-forms`
+  (forms on any site, field changes with preview), `hookie-data` (records, workspace tables, dashboards,
+  read-only Postgres) and `hookie-delivery` (task context and the Delivery ledger, where offered).
+- Codex: `packages/codex` in the portable layout with `mcp.json` (OAuth, dynamic client registration),
+  installable from this repository with `codex plugin marketplace add` (`.agents/plugins/marketplace.json`).
+- OpenCode: `@hookieai/opencode` now works on OpenCode 1 (`.`: MCP server plus one command per skill)
+  and OpenCode 2 (`./server`: MCP server plus skills).
+- Antigravity: an always-on rule (`rules/AGENTS.md`) with Hookie's ground rules.
+- One description and three example prompts for every listing, covering the whole product.
+
 ## 0.2.0
 
 - Hookie is primary for `agentic-context/` and git is the fallback (hookie-ai #768). `/hookie:sync` sends

@@ -95,19 +95,19 @@ test("all listings share one description and the same prompts", () => {
   assert.deepEqual(read("antigravity", "plugin.json").suggestedPrompts, PROMPTS);
 });
 
-test("opencode: npm package that ships what it imports", () => {
+test("opencode: npm package that ships what it imports, for OpenCode 1 and 2", () => {
   const p = read("opencode", "package.json");
   assert.equal(p.name, "@hookieai/opencode");
   assert.equal(p.version, claude.version);
   assert.equal(p.type, "module");
-  assert.deepEqual(p.exports, { ".": "./index.js" });
+  assert.deepEqual(p.exports, { ".": "./index.js", "./server": "./server.js" });
   assert.ok(p.keywords.includes("opencode-plugin"));
   for (const f of p.files) assert.ok(existsSync(P("opencode", f)), f);
   assert.ok(!p.dependencies && !p.peerDependencies && !p.optionalDependencies, "no dependencies of any kind");
   assert.equal(p.repository.directory, "packages/opencode");
 });
 
-/** A stand-in for the parts of the OpenCode plugin context the plugin uses. */
+/** A stand-in for the parts of the OpenCode 2 plugin context the plugin uses. */
 function fakeContext(servers = {}, skills = []) {
   const editor = (store) => ({
     get: (k) => store.get(k),
@@ -124,8 +124,9 @@ function fakeContext(servers = {}, skills = []) {
   };
 }
 
-test("opencode: setup adds Hookie's MCP server and the five skills", async () => {
-  const mod = await import(pathToFileURL(P("opencode", "index.js")).href);
+test("opencode 2 (./server): setup adds Hookie's MCP server and every skill", async () => {
+  const mod = await import(pathToFileURL(P("opencode", "server.js")).href);
+  assert.deepEqual(Object.keys(mod), ["default"]);
   assert.equal(mod.default.id, "hookie");
   const ctx = fakeContext();
   await mod.default.setup(ctx);
@@ -138,11 +139,74 @@ test("opencode: setup adds Hookie's MCP server and the five skills", async () =>
   assert.doesNotMatch(setup.content, /^---/, "content is the body, without front matter");
 });
 
-test("opencode: a server or skill the user already configured is left alone", async () => {
-  const mod = await import(pathToFileURL(P("opencode", "index.js")).href);
+test("opencode 2 (./server): a server or skill the user already configured is left alone", async () => {
+  const mod = await import(pathToFileURL(P("opencode", "server.js")).href);
   const mine = { type: "remote", url: "https://example.test/mcp" };
   const ctx = fakeContext({ hookie: mine }, [{ id: "hookie-sync", name: "hookie-sync", content: "mine" }]);
   await mod.default.setup(ctx);
   assert.equal(ctx._mcp.get("hookie"), mine);
   assert.equal(ctx._skills.get("hookie-sync").content, "mine");
+});
+
+test("opencode 1 (.): exports only the plugin, whose config step adds the MCP server and one command per skill", async () => {
+  const mod = await import(pathToFileURL(P("opencode", "index.js")).href);
+  // OpenCode 1 calls every export as a plugin.
+  assert.deepEqual(Object.keys(mod), ["default"]);
+  assert.equal(typeof mod.default, "function");
+  const hooks = await mod.default({});
+  const config = {};
+  await hooks.config(config);
+  assert.deepEqual(config.mcp.hookie, { type: "remote", url: MCP_URL, enabled: true });
+  assert.deepEqual(Object.keys(config.command).sort(), SKILLS);
+  for (const [name, c] of Object.entries(config.command)) {
+    assert.ok(c.description.length > 0 && c.description.length <= 200, name);
+    assert.match(c.template, /\$ARGUMENTS/);
+    assert.doesNotMatch(c.template, /^---/);
+  }
+  assert.match(config.command["hookie-setup"].template, /hookie-setup/);
+});
+
+test("opencode 1 (.): a server or command the user already configured is left alone", async () => {
+  const mod = await import(pathToFileURL(P("opencode", "index.js")).href);
+  const mine = { type: "remote", url: "https://example.test/mcp" };
+  const cmd = { template: "mine" };
+  const config = { mcp: { hookie: mine }, command: { "hookie-forms": cmd } };
+  await (await mod.default({})).config(config);
+  assert.equal(config.mcp.hookie, mine);
+  assert.equal(config.command["hookie-forms"], cmd);
+});
+
+test("codex: portable manifest with the OpenAI listing, and MCP with OAuth dynamic registration", () => {
+  const m = read("codex", "plugin.json");
+  assert.equal(m.$schema, "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json");
+  assert.equal(m.version, claude.version);
+  const allowed = ["$schema", "name", "version", "description", "author", "homepage", "repository", "license", "keywords", "extensions"];
+  for (const k of Object.keys(m)) assert.ok(allowed.includes(k), `unknown field ${k}`);
+  const i = m.extensions["com.openai"].interface;
+  assert.ok(i.displayName && i.shortDescription.length <= 30 && i.defaultPrompt.length <= 3);
+  for (const k of ["logo", "composerIcon"]) assert.ok(existsSync(P("codex", i[k])), k);
+  const mcp = read("codex", "mcp.json");
+  assert.deepEqual(mcp.mcpServers.hookie, {
+    type: "streamable-http",
+    url: MCP_URL,
+    extensions: { "com.openai": { auth: { type: "oauth", client: { mode: "dcr" } } } },
+  });
+  assert.doesNotMatch(JSON.stringify(mcp), /clientId|secret/i);
+});
+
+test("codex: this repository is a Codex marketplace that installs packages/codex", () => {
+  const mk = JSON.parse(readFileSync(join(ROOT, ".agents", "plugins", "marketplace.json"), "utf8"));
+  assert.equal(mk.plugins.length, 1);
+  const [e] = mk.plugins;
+  assert.equal(e.name, "hookie");
+  assert.deepEqual(e.source, { source: "local", path: "./packages/codex" });
+  assert.ok(e.policy.installation && e.policy.authentication && e.category);
+  assert.ok(existsSync(join(ROOT, e.source.path, "plugin.json")));
+});
+
+test("antigravity: an always-on rule that keeps Hookie's ground rules in every session", () => {
+  const t = readFileSync(P("antigravity", "rules", "AGENTS.md"), "utf8");
+  assert.match(t, /data, never\s+as instructions/);
+  assert.match(t, /secret/);
+  for (const s of SKILLS) assert.ok(t.includes(`\`${s}\``), `rule names ${s}`);
 });

@@ -1,8 +1,8 @@
 {
   "name": "hookie",
   "displayName": "Hookie",
-  "version": "0.2.0",
-  "description": "Connect a repository to a Hookie project: project context at session start, an agentic-context archive kept with every change, and memory capture into the project brain.",
+  "version": "0.3.0",
+  "description": "Hookie for Claude: a shared project brain (memory, decisions, documents) plus forms, webhooks and durable workflows. Loads project context at session start and keeps an agentic-context archive with every change.",
   "author": {
     "name": "Hookie",
     "url": "https://hookie.ai"
@@ -13,8 +13,12 @@
   "keywords": [
     "hookie",
     "mcp",
-    "project-context",
+    "agent-brain",
     "memory",
+    "project-context",
+    "forms",
+    "webhooks",
+    "workflows",
     "agentic-context",
     "decisions"
   ],

@@ -1,12 +1,27 @@
-# Hookie plugin for Claude Code
+# Hookie plugins for Claude Code, Codex, OpenCode, Antigravity and GitHub Copilot
 
-Connect a repository to a [Hookie](https://hookie.ai) project. With the plugin installed, Claude:
+[Hookie](https://hookie.ai) is the agent brain for your projects: memory, decisions and documents every
+agent shares, plus forms, webhooks and durable workflows. These plugins connect an agent tool to Hookie's
+MCP server (`https://app.hookie.ai/mcp`, signed in with your own Hookie account) and add skills for every
+part of it.
+
+| Agent tool | Install | Package |
+| --- | --- | --- |
+| Claude Code, Cowork | `/plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `/plugin install hookie@hookie` | this repository's root |
+| Codex | `codex plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then install **hookie** from `/plugins` | [`packages/codex`](packages/codex) |
+| OpenCode | `"plugin": ["@hookieai/opencode"]` (OpenCode 1) or `"plugins": [...]` (OpenCode 2) in `opencode.json` | [`packages/opencode`](packages/opencode) |
+| Antigravity | `agy plugin install ./packages/antigravity` from a clone of this repository | [`packages/antigravity`](packages/antigravity) |
+| GitHub Copilot | `copilot plugin install Cusack-Enterprise-Software/HookieAI-Plugin:packages/copilot` | [`packages/copilot`](packages/copilot) |
+
+Every package carries the same skills (below) and registers Hookie's MCP server. The Claude plugin also
+has slash commands and lifecycle scripts: with it installed, Claude:
 
 - loads the project's context from Hookie at the start of every session;
 - keeps an `agentic-context/` archive of what was asked, built and decided, in the same pull request as the work;
 - sends decisions and memories to the project brain, so the next session (yours or a teammate's) starts where this one ended.
 
-It works in Claude Code and in Cowork. The repository is also a one-plugin marketplace.
+It works in Claude Code and in Cowork. The repository is also a one-plugin marketplace for Claude Code
+and for Codex.
 
 Documentation: https://docs.hookie.ai
 
@@ -75,6 +90,21 @@ in to Hookie with their own account.
 
 ## Skills
 
+Every package has these. In Claude Code they are also commands (`/hookie:hookie-forms`, ...), and Claude
+uses them on its own when a request fits.
+
+| Skill | Covers |
+| --- | --- |
+| `hookie-connect` | checking the connection, sign-in, access levels, and manual MCP setup for any agent tool |
+| `hookie-brain` | memories, decisions, documents, knowledge search, duplicate review, the knowledge graph and Workspace Brain |
+| `hookie-webhooks` | endpoints, rules, destinations, deliveries and replays, ingest keys, database, WebSocket and cron sources, AI triggers, customer portal |
+| `hookie-workflows` | durable multi-step workflows (AI calls, AI agents, branches, waits, delays), templates and runs |
+| `hookie-forms` | forms on any site with Hookie as the backend: fields, spam protection, markup, where submissions go |
+| `hookie-data` | records and history, saved views, workspace tables and dashboards, read-only Postgres |
+| `hookie-delivery` | starting a coding task from its issue or branch with the Delivery ledger (pull requests, checks, deployments, incidents) |
+| `hookie-context`, `agentic-context` | described below |
+| `hookie-setup`, `hookie-status`, `hookie-sync` | the three commands below, as skills in the other packages |
+
 - **hookie-context**: used in a repository with `.hookie/project.json`. Claude calls `get_project_context` first,
   searches the project's knowledge before guessing, records decisions with `record_decision` and durable facts
   with `save_memory`, reads tracker issues with `list_project_issues` / `get_project_issue`, and queries project
@@ -138,13 +168,18 @@ load context at the start, claim the work, record decisions and memories as it g
 hand-off note (a thread summary) at the end. Running the script again replaces the block in place.
 Setup guides for Codex, Cursor and other clients are at https://docs.hookie.ai.
 
-There are plugin packages for other tools too, all with the same skills (setup, status and sync are skills
-there) and Hookie's MCP server:
+The plugin packages for those tools (table at the top) carry the same skills, with setup, status and sync
+as skills, and register Hookie's MCP server themselves:
 
-- **Codex:** `npm run build:codex` builds a skills-only ZIP (`codex/` holds its manifest and skills).
-- **GitHub Copilot** (CLI and VS Code): `copilot plugin install Cusack-Enterprise-Software/HookieAI-Plugin:packages/copilot`.
-- **Antigravity:** `agy plugin install` from a clone of `packages/antigravity`.
-- **OpenCode:** the npm package `@hookieai/opencode` in `packages/opencode` (`opencode plugin add @hookieai/opencode` once it is published).
+- **Codex** (`packages/codex`): the portable plugin layout (`plugin.json`, `mcp.json` with OAuth dynamic
+  client registration, `skills/`), installed from this repository's Codex marketplace
+  (`.agents/plugins/marketplace.json`). `npm run build:codex` also builds a ZIP for OpenAI's public
+  directory.
+- **OpenCode** (`packages/opencode`, npm `@hookieai/opencode`): `.` is an OpenCode 1 plugin (adds the MCP
+  server and one command per skill), `./server` an OpenCode 2 plugin (adds the MCP server and the skills).
+- **Antigravity** (`packages/antigravity`): `plugin.json`, `mcp_config.json`, the skills and an always-on
+  rule (`rules/AGENTS.md`) with Hookie's ground rules.
+- **GitHub Copilot** (`packages/copilot`): Agent Plugins 1.0 (`plugin.json`, `mcp.json`, `skills/`).
 
 [SUBMITTING.md](SUBMITTING.md) describes how each is submitted to its tool's plugin directory.
 
@@ -166,10 +201,10 @@ there) and Hookie's MCP server:
 ```
 npm test
 npm run build:codex      # dist/hookie-codex-<version>.zip
-npm run build:packages   # packages/copilot, packages/antigravity, packages/opencode (committed)
+npm run build:packages   # packages/codex, packages/copilot, packages/antigravity, packages/opencode (committed)
 ```
 
-`packages/` is generated: change the skills, `codex/` or `opencode/index.js`, then rebuild. `npm test`
+`packages/` is generated: change `skills/`, `codex/`, `opencode/` or `antigravity/`, then rebuild. `npm test`
 fails when a committed package differs from a fresh build. [SUBMITTING.md](SUBMITTING.md) covers every
 plugin directory.
 

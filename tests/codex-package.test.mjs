@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { execFileSync } from "node:child_process";
 import { build, FORBIDDEN } from "../scripts/build-codex.mjs";
+import { SKILLS } from "../scripts/portable.mjs";
 
 // The Codex package is checked against the OpenAI plugin submission limits
 // (developers.openai.com/plugins/deploy/submission and submission-errors).
@@ -74,7 +75,7 @@ test("skills only: no hooks, commands, MCP or app configuration, Claude settings
 
 test("every skill has a matching name and a description, and no Claude-only wording", () => {
   const skills = readdirSync(join(pkg, "skills"));
-  assert.deepEqual(skills.sort(), ["agentic-context", "hookie-context", "hookie-setup", "hookie-status", "hookie-sync"]);
+  assert.deepEqual(skills.sort(), SKILLS);
   for (const s of skills) {
     const t = readFileSync(join(pkg, "skills", s, "SKILL.md"), "utf8");
     const fm = /^---\n([\s\S]*?)\n---\n/.exec(t)?.[1] ?? "";

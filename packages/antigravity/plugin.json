@@ -2,13 +2,13 @@
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "hookie",
   "displayName": "Hookie",
-  "description": "Shared project memory for coding agents: load a Hookie project's context before work, and keep decisions and agentic-context current.",
-  "version": "0.2.0",
+  "description": "Hookie for your agents: a shared project brain (memory, decisions, documents) plus forms, webhooks and durable workflows, through one MCP server.",
+  "version": "0.3.0",
   "logo": "assets/logo.png",
   "suggestedPrompts": [
-    "Link this repository to a Hookie project.",
     "Load this project's context from Hookie before we start.",
-    "Sync agentic-context with Hookie before I open the PR."
+    "Build a contact form on Hookie that posts to Slack.",
+    "Why did my last webhook delivery fail?"
   ],
   "author": {
     "name": "Hookie",
@@ -20,9 +20,12 @@
   "keywords": [
     "hookie",
     "mcp",
-    "project-context",
+    "agent-brain",
     "memory",
-    "agentic-context",
-    "decisions"
+    "project-context",
+    "forms",
+    "webhooks",
+    "workflows",
+    "agentic-context"
   ]
 }

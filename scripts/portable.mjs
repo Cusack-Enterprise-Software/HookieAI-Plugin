@@ -10,7 +10,10 @@ import { fileURLToPath } from "node:url";
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
-export const SKILLS = ["agentic-context", "hookie-context", "hookie-setup", "hookie-status", "hookie-sync"];
+/** Skills that live in skills/ and are used by the Claude plugin as they are (no Claude-only wording). */
+export const CAPABILITY_SKILLS = ["hookie-brain", "hookie-connect", "hookie-data", "hookie-delivery", "hookie-forms", "hookie-webhooks", "hookie-workflows"];
+
+export const SKILLS = ["agentic-context", ...CAPABILITY_SKILLS, "hookie-context", "hookie-setup", "hookie-status", "hookie-sync"].sort();
 
 /** Claude-only wording in the shared skills, and its neutral replacement. Every rule must match. */
 export const REWRITES = [
@@ -22,7 +25,7 @@ export const REWRITES = [
 ];
 
 /** Words that must not survive into a portable package's skills. */
-export const FORBIDDEN = [/\/hookie:/, /\/mcp\b/, /CLAUDE_PLUGIN_ROOT/, /\$ARGUMENTS/, /Claude Code/, /mcp__plugin_/, /\.claude\//, /\bhooks?\b(?!ie)/i];
+export const FORBIDDEN = [/\/hookie:/, /(?<![\w.])\/mcp\b/, /CLAUDE_PLUGIN_ROOT/, /\$ARGUMENTS/, /Claude Code/, /mcp__plugin_/, /\.claude\//, /\bhooks?\b(?!ie)/i];
 
 export function walk(dir) {
   return readdirSync(dir).flatMap((n) => {
@@ -47,6 +50,9 @@ export function writeSkills(pkg) {
     mkdirSync(join(pkg, "skills", name), { recursive: true });
     writeFileSync(join(pkg, rel), text);
   }
+
+  // The capability skills are written neutral, so they are copied as they are.
+  for (const name of CAPABILITY_SKILLS) cpSync(join(ROOT, "skills", name), join(pkg, "skills", name), { recursive: true });
 
   // Setup, status and sync (commands in the Claude plugin), with what they run.
   cpSync(join(ROOT, "codex", "skills"), join(pkg, "skills"), { recursive: true });
