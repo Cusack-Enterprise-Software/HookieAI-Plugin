@@ -1,13 +1,9 @@
 name: publish @hookieai/opencode
 
 # Publishes packages/opencode to npm when a release is published, or by hand for an existing tag.
-# Authentication, in order:
-#   1. npm trusted publishing (OIDC): no secret. Set it up on npmjs.com under the package's
-#      Settings > Trusted publishing, naming this repository and this workflow file.
-#   2. The NPM_TOKEN repository secret: an npm granular access token with read and write on
-#      @hookieai and "bypass two-factor authentication" ticked. Needed for the first publish,
-#      because npm only offers trusted publishing for a package that already exists.
-# Either way, npm records provenance that links the package to this workflow run.
+# Authentication: npm trusted publishing (OIDC), set up on npmjs.com for this repository, this
+# workflow file and the `npm` environment. No token or secret is used.
+# npm records provenance that links the package to this workflow run.
 
 on:
   release:
@@ -59,8 +55,6 @@ jobs:
       - name: Publish
         if: steps.check.outputs.skip != 'true'
         working-directory: packages/opencode
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: npm publish --access public --provenance
       - name: Confirm
         if: steps.check.outputs.skip != 'true'
