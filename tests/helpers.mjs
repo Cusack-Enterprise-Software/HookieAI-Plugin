@@ -44,6 +44,7 @@ export function runHook(script, input, { projectDir, stateDir, env = {} } = {}) 
       HOOKIE_PLUGIN_SECRET_GUARD: "",
       HOOKIE_PLUGIN_SESSION_CONTEXT: "",
       HOOKIE_PLUGIN_CAPTURE: "",
+      HOOKIE_PLUGIN_TASK_CONTEXT: "",
       ...env,
     },
   });
