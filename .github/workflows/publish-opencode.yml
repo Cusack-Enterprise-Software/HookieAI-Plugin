@@ -65,9 +65,9 @@ jobs:
       - name: Confirm
         if: steps.check.outputs.skip != 'true'
         run: |
-          for i in 1 2 3 4 5 6; do
+          for i in $(seq 1 30); do
             v=$(npm view @hookieai/opencode version 2>/dev/null || true)
             [ "v$v" = "$TAG" ] && { echo "npm now serves @hookieai/opencode@$v"; exit 0; }
             sleep 10
           done
-          echo "::error::npm does not show $TAG yet"; exit 1
+          echo "::error::npm does not show $TAG after 5 minutes (the publish itself may still have worked)"; exit 1
