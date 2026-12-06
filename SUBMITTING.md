@@ -171,12 +171,9 @@ status, on Hookie's MCP server.
      publishes `packages/opencode` with npm provenance whenever a GitHub release is published, after
      checking that the package version matches the tag and is not already on npm. For a tag whose
      release already exists, run it by hand: `gh workflow run publish-opencode.yml -f tag=v0.3.0`.
-     It authenticates with npm trusted publishing (set up on npmjs.com under the package's
+     It authenticates with npm trusted publishing only (set up on npmjs.com under the package's
      **Settings → Trusted publishing**: this repository, workflow `publish-opencode.yml`, environment
-     `npm`), or, until that is set up, with the `NPM_TOKEN` secret: an npm granular access token with
-     read and write on `@hookieai` and **bypass two-factor authentication** ticked. The first publish
-     needs the token, because npm offers trusted publishing only for a package that exists; delete the
-     token once trusted publishing is on. Publishing a release still needs Poe's yes, like every npm
+     `npm`); no npm token or secret is used. Publishing a release still needs Poe's yes, like every npm
      release.
   2. Listing: open a PR in `anomalyco/opencode` adding a row to the Plugins table on the
      [ecosystem page](https://opencode.ai/docs/ecosystem) (the page's "Edit this page" link), and
