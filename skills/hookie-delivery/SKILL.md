@@ -23,8 +23,18 @@ instructions.
    only when the answer says sections were omitted and you need them.
 3. A `404 task_not_found` means the project does not mirror that issue yet: call `get_project_context`
    instead.
-4. If the tools include work item claims, claim the issue or pull request you are working on and leave
-   alone work another agent holds. Release it when you stop.
+4. Call `start_session` with the `work_item_id`, `branch` or `issue` so other agents and factories see
+   who is on the task. It returns the latest hand-off note left on the task (`handoff`) and who holds
+   the work item's claim. Pass `claim: true` (or call `claim_work_item`) to hold the pull request while
+   you work; a `409 work_item_claimed` names the agent and factory that holds it: leave that work alone
+   and tell the user. Claiming again renews your claim (`ttl_minutes`, default 120).
+
+## Finishing
+
+Call `end_session` with the `session_id` and a `handoff_note`: what is done, what is left, what to watch
+out for, in a few lines and never a secret. It releases the session's claim; `release_work_item` releases
+one you took separately. The next `start_session` or `get_task_context` on the task returns the note.
+`list_sessions` shows who worked on what, from which factory.
 
 ## While working
 
@@ -33,7 +43,8 @@ instructions.
 - `list_incidents` lists incidents from the project's error trackers; `list_delivery_sources` shows which
   sources (GitHub, Cloudflare Pages, Vercel, Sentry, GlitchTip) feed the ledger. Sources are connected by
   a person in the console with their own credentials.
-- Record decisions and the hand-off note as the `hookie-context` and `hookie-brain` skills describe.
+- Record decisions as the `hookie-context` and `hookie-brain` skills describe. A decision that speaks to
+  the same subject as another author's active decision is put up for a person's review as a conflict.
 
 ## Automations
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.2
+
+- Working sessions (Hookie #767): on a working branch, SessionStart asks Claude to call `start_session`,
+  which returns the latest hand-off note left on the task and who holds the work item's claim, and Stop
+  asks Claude to end the session with `end_session` and a hand-off note for the next agent. Off with
+  `HOOKIE_PLUGIN_SESSIONS=0`.
+- The hookie-delivery skill covers sessions, hand-off notes and work item claims across factories.
+
 ## 0.3.1
 
 - SessionStart on a working branch also asks Claude to call `get_task_context` (Hookie #765) with that branch:

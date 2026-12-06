@@ -9,11 +9,14 @@
 //     working tree (/hookie:sync), and call extract_memories. Without the
 //     Hookie tools, git is the fallback: Claude edits the folder directly;
 //   - otherwise, when a compaction left a memory capture pending: ask Claude
-//     to call extract_memories.
+//     to call extract_memories;
+//   - on a working branch, whenever code changed: also ask Claude to end its
+//     Hookie working session with a hand-off note for the next agent (#767).
+//     Off: HOOKIE_PLUGIN_SESSIONS=0.
 //
 // Never when stop_hook_active is true (no loops). Off: HOOKIE_PLUGIN_STOP_CHECK=0.
 import { execFileSync } from "node:child_process";
-import { readInput, projectDir, readProject, safeSessionId, hasMarker, hasPendingCapture, setMarker, clearMarker, emit, guard, disabled, captureInstruction } from "./lib.mjs";
+import { readInput, projectDir, readProject, safeSessionId, hasMarker, hasPendingCapture, setMarker, clearMarker, emit, guard, disabled, captureInstruction, workingBranch, handoffInstruction } from "./lib.mjs";
 
 /** Paths git reports as changed (staged, unstaged or untracked), or null outside a git work tree. */
 function gitChanges(dir) {
@@ -61,6 +64,9 @@ guard(() => {
   const code = changes.filter((p) => !underAc(p) && !underHookie(p));
   const archive = changes.filter(underAc);
 
+  const branch = disabled("HOOKIE_PLUGIN_SESSIONS") ? null : workingBranch(dir);
+  const handoff = branch && code.length ? `${handoffInstruction(project, branch)} ` : "";
+
   let reason;
   if (code.length && !archive.length) {
     reason =
@@ -71,9 +77,12 @@ guard(() => {
       `If the Hookie tools are not connected, edit agentic-context/ directly instead: add threads/NN-short-slug/summary.md, its row in agentic-context/README.md, and new decisions in agentic-context/DECISIONS.md. ` +
       `Never write a secret there. ` +
       (capture ? `${captureInstruction(project, input.transcript_path)} ` : "") +
+      handoff +
       `If this work has nothing worth archiving (a typo, a dependency bump), say so in one line and finish.`;
   } else if (pending) {
-    reason = `Hookie: this session was compacted before its memories were captured. ${captureInstruction(project, input.transcript_path)}`;
+    reason = `Hookie: this session was compacted before its memories were captured. ${captureInstruction(project, input.transcript_path)}` + (handoff ? ` ${handoff.trim()}` : "");
+  } else if (handoff) {
+    reason = `Hookie: before finishing, leave a hand-off note. ${handoff.trim()}`;
   } else {
     return;
   }

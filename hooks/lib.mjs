@@ -3,6 +3,7 @@
 // Every hook is defensive: a hook that cannot read its input, finds something
 // unexpected or throws exits 0 with no output, so a broken hook never blocks
 // the person using Claude.
+import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync, lstatSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
@@ -147,4 +148,29 @@ export function captureInstruction(project, transcriptPath) {
     `Leave out anything that looks like a secret. Depending on the project's setting, Hookie saves what it finds straight away (the default) or keeps it as proposals for the user to approve in the console; tell the user which, from the response. ` +
     `If the Hookie tools are not connected or the call fails, say so in one line and carry on.`
   );
+}
+
+/** Branches that are not one task's work. */
+export const TRUNKS = new Set(["main", "master", "trunk", "develop", "development"]);
+
+/** The checked-out branch, when it is a plain branch name: never a detached HEAD, never text to inject. */
+export function currentBranch(dir) {
+  try {
+    const out = execFileSync("git", ["-C", dir, "symbolic-ref", "--short", "-q", "HEAD"], { encoding: "utf8", timeout: 2000, stdio: ["ignore", "pipe", "ignore"] }).trim();
+    return /^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/.test(out) && !out.includes("..") && out !== "HEAD" ? out : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The branch when it is one task's work (not a trunk), else null. */
+export function workingBranch(dir) {
+  const b = currentBranch(dir);
+  return b && !TRUNKS.has(b.toLowerCase()) ? b : null;
+}
+
+/** What Claude is asked to do before finishing on a working branch (Hookie #767). */
+export function handoffInstruction(project, branch) {
+  return `End your Hookie working session with end_session (project_id ${JSON.stringify(project.project_id)}, the session_id start_session gave you) and a handoff_note for the next agent on this task: what is done, what is left, what to watch out for, in a few lines and never a secret. ` +
+    `If you did not start one, call start_session with project_id ${JSON.stringify(project.project_id)} and branch ${JSON.stringify(branch)} first. If the Hookie tools are not connected, skip this.`;
 }
