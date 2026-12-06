@@ -99,3 +99,15 @@ test("opt-out HOOKIE_PLUGIN_TASK_CONTEXT=0 keeps the project context", () => {
   assert.match(ctx, /get_project_context/);
   assert.doesNotMatch(ctx, /get_task_context/);
 });
+
+test("on a working branch: also starts a Hookie session (#767), unless HOOKIE_PLUGIN_SESSIONS=0", () => {
+  const dir = onBranch("issue-767-claims");
+  const ctx = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir }).json.hookSpecificOutput.additionalContext;
+  assert.match(ctx, /start_session with project_id "prj_test123" and branch "issue-767-claims"/);
+  assert.match(ctx, /hand-off note/);
+  const off = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir, env: { HOOKIE_PLUGIN_SESSIONS: "0" } }).json.hookSpecificOutput.additionalContext;
+  assert.doesNotMatch(off, /start_session/);
+  assert.match(off, /get_task_context/);
+  const main = onBranch("main");
+  assert.doesNotMatch(runHook("session-start.mjs", { source: "startup", cwd: main }, { projectDir: main }).json.hookSpecificOutput.additionalContext, /start_session/);
+});
