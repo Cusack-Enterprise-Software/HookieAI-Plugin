@@ -7,6 +7,8 @@
   Off with `HOOKIE_PLUGIN_TASK_CONTEXT=0`. Only a plain branch name (letters, digits, `.`, `_`, `/`, `-`) is
   ever put in the prompt.
 - The hookie-context skill asks for the delivery tags on memories: `convention`, `gotcha`, `runbook`, `adr`.
+- `/hookie:setup` creates a new project as a Delivery project (hookie-ai #761), the type made for a repository
+  coding agents work on.
 
 ## 0.3.0
 
