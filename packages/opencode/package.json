@@ -1,0 +1,40 @@
+{
+  "name": "@hookieai/opencode",
+  "version": "0.2.0",
+  "description": "Shared project memory for coding agents: load a Hookie project's context before work, and keep decisions and agentic-context current.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": {
+    "name": "Hookie",
+    "url": "https://hookie.ai"
+  },
+  "homepage": "https://hookie.ai",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin.git",
+    "directory": "packages/opencode"
+  },
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "hookie",
+    "mcp",
+    "project-context",
+    "memory",
+    "agentic-context",
+    "decisions"
+  ],
+  "exports": {
+    ".": "./index.js"
+  },
+  "files": [
+    "index.js",
+    "skills",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "engines": {
+    "node": ">=18"
+  }
+}

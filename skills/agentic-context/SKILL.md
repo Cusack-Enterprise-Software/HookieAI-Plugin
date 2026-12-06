@@ -21,6 +21,21 @@ agentic-context/
       transcript.md  optional, when the work came from a conversation
 ```
 
+## Hookie first, git as the fallback
+
+In a repository linked to Hookie (`.hookie/project.json`), Hookie is primary for this folder:
+
+- record the thread summary in Hookie with `save_memory` (kind `thread_summary`, memory_key
+  `thread:NN-short-slug`, the same text as `summary.md` below) and each decision with `record_decision`
+  (memory_key `decision:<topic>:<short-slug>`). Hookie writes them into its copy of the folder: the
+  summary file, its README row and the DECISIONS.md line;
+- then run `/hookie:sync`: it sends edits you made to the files by hand to Hookie and writes Hookie's
+  files into the working tree, to commit with the work;
+- if Hookie answers `conflict` for a file, Hookie changed it too. Leave Hookie's text alone and tell the
+  user: a person reviews the git edit in the console.
+
+Without the Hookie tools, edit the folder directly as below; Hookie reads it back from git later.
+
 ## When you finish a piece of work
 
 Update the folder in the **same pull request** as the work.
@@ -73,5 +88,6 @@ If the repository has `.github/scripts/check-agentic-context.mjs`, run
 
 ## Sending it to Hookie
 
-In a repository linked to Hookie, `/hookie:sync` uploads the changed files to the project brain (or
-triggers the project's repository sync) and records new decisions.
+In a repository linked to Hookie, `/hookie:sync` sends hand edits to Hookie's copy and writes Hookie's
+newer files into the working tree. Hookie keeps the marker comments it adds (`<!-- hookie:decision … -->`);
+leave them in place.

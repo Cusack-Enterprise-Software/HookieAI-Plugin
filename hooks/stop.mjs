@@ -3,8 +3,11 @@
 // Claude working for one more step when something was left undone:
 //
 //   - code changed (git status shows changes outside agentic-context/ and
-//     .hookie/) but nothing under agentic-context/ did: ask Claude to update
-//     the archive and to call extract_memories;
+//     .hookie/) but nothing under agentic-context/ did: ask Claude to record
+//     the work in Hookie (a thread summary, which is also the hand-off note,
+//     and decisions), write Hookie's rendering of agentic-context/ into the
+//     working tree (/hookie:sync), and call extract_memories. Without the
+//     Hookie tools, git is the fallback: Claude edits the folder directly;
 //   - otherwise, when a compaction left a memory capture pending: ask Claude
 //     to call extract_memories.
 //
@@ -61,10 +64,12 @@ guard(() => {
   let reason;
   if (code.length && !archive.length) {
     reason =
-      `Hookie: code changed in this repository but agentic-context/ did not. Before finishing: ` +
-      `add or update agentic-context/threads/NN-short-slug/summary.md for this work (title, - **Thread:**, - **Dates:**, - **Status:**, ` +
-      `then Ask, What shipped, Decisions, Open), add its row to the thread table in agentic-context/README.md and refresh Open items, ` +
-      `and add each new decision to agentic-context/DECISIONS.md under its topic; never write a secret there. ` +
+      `Hookie: code changed in this repository but agentic-context/ did not. Hookie is primary for agentic-context/ and git is the fallback. Before finishing: ` +
+      `record this work in Hookie with save_memory (project_id ${JSON.stringify(project.project_id)}, kind "thread_summary", memory_key "thread:NN-short-slug" for the next free number, ` +
+      `content starting "# Title" then - **Thread:**, - **Dates:**, - **Status:** lines and the sections Ask, What shipped, Decisions, Open; this is also the hand-off note for the next agent) ` +
+      `and each new decision with record_decision (memory_key "decision:<topic>:<short-slug>"); then run the /hookie:sync steps so Hookie's files are written into agentic-context/ to commit with the work. ` +
+      `If the Hookie tools are not connected, edit agentic-context/ directly instead: add threads/NN-short-slug/summary.md, its row in agentic-context/README.md, and new decisions in agentic-context/DECISIONS.md. ` +
+      `Never write a secret there. ` +
       (capture ? `${captureInstruction(project, input.transcript_path)} ` : "") +
       `If this work has nothing worth archiving (a typo, a dependency bump), say so in one line and finish.`;
   } else if (pending) {

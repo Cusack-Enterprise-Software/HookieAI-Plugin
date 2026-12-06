@@ -1,0 +1,21 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "hookie",
+  "version": "0.2.0",
+  "description": "Shared project memory for coding agents: load a Hookie project's context before work, and keep decisions and agentic-context current.",
+  "author": {
+    "name": "Hookie",
+    "url": "https://hookie.ai"
+  },
+  "homepage": "https://hookie.ai",
+  "repository": "https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin",
+  "license": "Apache-2.0",
+  "keywords": [
+    "hookie",
+    "mcp",
+    "project-context",
+    "memory",
+    "agentic-context",
+    "decisions"
+  ]
+}

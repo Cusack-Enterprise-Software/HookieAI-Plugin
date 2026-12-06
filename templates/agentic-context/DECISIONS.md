@@ -6,6 +6,10 @@ Each one says what was decided, why, and where it came from (a thread folder, is
 When a decision is replaced, strike it through and mark it **Superseded** with a pointer to the
 one that replaces it. Never delete a decision. Never write a secret here.
 
+Hookie keeps this log first and git as the fallback: a decision recorded in Hookie with
+`record_decision` is written here by Hookie, on a line that ends in a `<!-- hookie:decision … -->`
+marker. Keep the marker; it is how Hookie finds the line again.
+
 <!-- Example layout:
 
 ## Topic
