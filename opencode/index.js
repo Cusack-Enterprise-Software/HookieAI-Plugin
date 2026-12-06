@@ -1,61 +1,32 @@
-// Hookie for OpenCode: a server plugin (OpenCode 2, @opencode/plugin) that adds
-// Hookie's remote MCP server and the portable Hookie skills to every session.
+// Hookie for OpenCode 1 (@opencode-ai/plugin). OpenCode 2 loads ./server.js instead.
 //
-// It reads only the SKILL.md files bundled beside it and registers them; the
-// MCP server is the one network endpoint, and OpenCode runs its OAuth sign-in
-// with the user's own Hookie account. Nothing here asks for, stores or sends a
-// token. A server or skill the user already configured under the same name is
-// left as it is.
+// OpenCode 1 plugins cannot add skills, so each bundled Hookie skill becomes a command
+// (/hookie-brain, /hookie-forms, ...) and the `config` step adds Hookie's remote MCP server.
+// OpenCode runs the OAuth sign-in with the user's own Hookie account (`opencode mcp auth hookie`).
+// Nothing here asks for, stores or sends a token, and a server or command the user already
+// configured under the same name is left as it is.
+//
+// OpenCode 1 calls every export of this module as a plugin, so it exports the plugin only.
 
-import { readFileSync, readdirSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname } from "node:path";
+import { MCP_NAME, MCP_URL, readSkills } from "./lib.js";
 
-export const MCP_NAME = "hookie";
-export const MCP_URL = "https://app.hookie.ai/mcp";
-const HERE = dirname(fileURLToPath(import.meta.url));
-
-/**
- * Front matter field of a SKILL.md, or undefined.
- * @param {string} frontMatter
- * @param {string} key
- */
-function field(frontMatter, key) {
-  const m = new RegExp(`^${key}:[ \\t]*(.+)$`, "m").exec(frontMatter);
-  return m ? m[1].trim().replace(/^(["'])(.*)\1$/, "$2") : undefined;
+/** @type {import("@opencode-ai/plugin").Plugin} */
+export default async function hookie() {
+  const skills = readSkills();
+  return {
+    async config(config) {
+      const c = /** @type {any} */ (config);
+      c.mcp ??= {};
+      if (!c.mcp[MCP_NAME]) c.mcp[MCP_NAME] = { type: "remote", url: MCP_URL, enabled: true };
+      c.command ??= {};
+      for (const s of skills) {
+        if (c.command[s.name]) continue;
+        c.command[s.name] = {
+          description: s.description.length > 200 ? `${s.description.slice(0, 197)}...` : s.description,
+          template: `${s.content}\n\nThe files this refers to (scripts/, templates/) are in ${dirname(s.path)}.\n\n$ARGUMENTS\n`,
+        };
+      }
+    },
+  };
 }
-
-/**
- * The bundled skills, as OpenCode skill entries.
- * @param {string} [dir]
- */
-export function readSkills(dir = join(HERE, "skills")) {
-  return readdirSync(dir)
-    .filter((n) => statSync(join(dir, n)).isDirectory())
-    .sort()
-    .map((name) => {
-      const path = join(dir, name, "SKILL.md");
-      const text = readFileSync(path, "utf8");
-      const m = /^---\n([\s\S]*?)\n---\n?/.exec(text);
-      if (!m || field(m[1], "name") !== name) throw new Error(`${name}/SKILL.md: front matter name must be ${name}`);
-      const description = field(m[1], "description");
-      if (!description) throw new Error(`${name}/SKILL.md: no description`);
-      return { id: name, name, description, path, content: text.slice(m[0].length).trimStart() };
-    });
-}
-
-/** @type {import("@opencode/plugin").Plugin.Plugin} */
-const plugin = {
-  id: "hookie",
-  async setup(ctx) {
-    const skills = readSkills();
-    await ctx.mcp.transform((mcp) => {
-      if (!mcp.get(MCP_NAME)) mcp.set(MCP_NAME, /** @type {any} */ ({ type: "remote", url: MCP_URL }));
-    });
-    await ctx.skill.transform((editor) => {
-      for (const s of skills) if (!editor.get(s.id)) editor.add(/** @type {any} */ (s));
-    });
-  },
-};
-
-export default plugin;

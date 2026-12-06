@@ -1,7 +1,7 @@
 {
   "name": "@hookieai/opencode",
-  "version": "0.2.0",
-  "description": "Shared project memory for coding agents: load a Hookie project's context before work, and keep decisions and agentic-context current.",
+  "version": "0.3.0",
+  "description": "Hookie for your agents: a shared project brain (memory, decisions, documents) plus forms, webhooks and durable workflows, through one MCP server.",
   "type": "module",
   "license": "Apache-2.0",
   "author": {
@@ -19,16 +19,22 @@
     "opencode-plugin",
     "hookie",
     "mcp",
-    "project-context",
+    "agent-brain",
     "memory",
-    "agentic-context",
-    "decisions"
+    "project-context",
+    "forms",
+    "webhooks",
+    "workflows",
+    "agentic-context"
   ],
   "exports": {
-    ".": "./index.js"
+    ".": "./index.js",
+    "./server": "./server.js"
   },
   "files": [
     "index.js",
+    "server.js",
+    "lib.js",
     "skills",
     "README.md",
     "LICENSE",
