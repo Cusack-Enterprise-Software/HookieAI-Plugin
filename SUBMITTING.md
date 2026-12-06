@@ -167,8 +167,10 @@ status, on Hookie's MCP server.
 - **There is no reviewed OpenCode marketplace.** Plugins are npm packages that people add with
   `opencode plugin add @hookieai/opencode` (or list in the `plugins` array of `opencode.json`).
 - **Steps:**
-  1. Publish: `cd packages/opencode && npm publish --access public` (under the `@hookieai` npm org;
-     needs Poe's yes, like every npm release).
+  1. Publish: the **Publish to npm** workflow (`.github/workflows/publish-npm.yml`) runs when a
+     GitHub release is published, or by hand from a tag. It needs the repository secret `NPM_TOKEN`
+     (a granular npm token for the `@hookieai` scope with "bypass two-factor authentication" on) and
+     publishes only a version that is not on npm yet. Every npm release needs Poe's yes.
   2. Listing: open a PR in `anomalyco/opencode` adding a row to the Plugins table on the
      [ecosystem page](https://opencode.ai/docs/ecosystem) (the page's "Edit this page" link), and
      optionally to the community `awesome-opencode` list. Row text:

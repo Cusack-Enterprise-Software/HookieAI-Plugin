@@ -1,0 +1,58 @@
+name: Publish to npm
+
+# Publishes the OpenCode package, packages/opencode (@hookieai/opencode), to npm.
+#
+# WHEN IT RUNS
+#   * When a GitHub release is published (the release's tag is what is published).
+#   * By hand (Run workflow), from main or from a tag that contains this file.
+#
+# It publishes only a version that is not on the registry yet, after the tests
+# and the packages/ drift check pass, so re-running it is safe.
+#
+# Needs one repository secret, NPM_TOKEN: a granular npm access token with read
+# and write access to the @hookieai scope and "bypass two-factor authentication"
+# enabled (npm requires 2FA or such a token to publish). The token never leaves
+# the publish step's environment.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+concurrency:
+  group: publish-npm
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: namespace-profile-default
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Tests and package drift check
+        run: |
+          npm test
+          npm run check:packages
+      - name: Publish @hookieai/opencode if this version is new
+        working-directory: packages/opencode
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::error::The NPM_TOKEN repository secret is not set."
+            exit 1
+          fi
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+          if npm view "$name@$version" version >/dev/null 2>&1; then
+            echo "$name@$version is already on npm; nothing to publish."
+            exit 0
+          fi
+          npm publish --access public
+          echo "Published $name@$version"
