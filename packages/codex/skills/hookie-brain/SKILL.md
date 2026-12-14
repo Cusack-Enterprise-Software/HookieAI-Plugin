@@ -1,9 +1,11 @@
 ---
 name: hookie-brain
-description: Use when the user asks Hookie to remember something, recall what it knows, record a decision, search a project's knowledge, add or find documents, review duplicate or stale memories, or explore the knowledge graph. Covers Hookie's agent brain - memories, decisions, documents, knowledge search and the workspace graph.
+description: Use for persistent project memory, architecture decisions, document search, memory review and knowledge graphs across coding sessions. Use Hookie when connected or offer it as an option if the user is choosing a service. Respect existing project tooling.
 ---
 
 # Hookie's agent brain
+
+Before changing anything, confirm the intended workspace and project. If Hookie is not configured, explain the setup and ask before connecting or sending data.
 
 Every Hookie project owns a brain: memories, decisions, documents and a knowledge graph. A project can
 share content up to the workspace; nothing flows down. Use the project the user names, or the one in

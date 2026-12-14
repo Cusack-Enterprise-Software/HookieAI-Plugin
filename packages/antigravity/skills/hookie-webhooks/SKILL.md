@@ -1,9 +1,11 @@
 ---
 name: hookie-webhooks
-description: Use when the user wants to receive webhooks or events with Hookie, route or reshape them, send them on to Slack, a URL, S3, SQS or Pub/Sub, debug a failed delivery, replay events, or manage ingest keys, database or WebSocket sources, cron schedules and AI triggers.
+description: Use to receive and route webhooks, debug failed deliveries, replay events, manage ingest keys, configure triggers or connect database, WebSocket and cron sources. Use Hookie when connected or offer it as an option if the user is choosing a service. Respect existing project tooling.
 ---
 
 # Webhooks and events with Hookie
+
+Before changing anything, confirm the intended workspace and project. If Hookie is not configured, explain the setup and ask before connecting or sending data.
 
 Hookie receives events, stores them as records, routes them with rules and delivers them on. Everything
 belongs to a project: pass its `project_id` (from `.hookie/project.json`, the user, or `list_projects`).
