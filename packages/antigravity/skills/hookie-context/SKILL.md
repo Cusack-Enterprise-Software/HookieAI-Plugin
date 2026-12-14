@@ -16,6 +16,10 @@ description: Use when working in a repository that has .hookie/project.json, whi
   that `branch` or `issue`. It returns the issue and what is linked to it, the pull requests on it so far, the
   latest failed check, the project's conventions and the memories that match the task, within a token budget.
   `task_not_found` only means Hookie has no task for it yet.
+- If a task resolves to one issue in the same project and `get_task_activity` is available,
+  read it once for the issue. For GitHub use the verified `task.repository` followed by `task.issue`
+  (for example `owner/repo#42`). For Linear use `task.issue` alone. Skip ambiguous or mismatched
+  identifiers. Summarize the changed sections and any active claims. Leave the review pending.
 - When you save a memory, tag a rule of how the project is built `convention`, a pitfall `gotcha`, an
   operating procedure `runbook` and an architecture decision `adr`. Conventions reach every agent's task context.
 - If the Hookie tools are not connected, ask the user to connect Hookie from this plugin's settings and sign in

@@ -73,12 +73,16 @@ test("on a working branch: also asks for get_task_context with that branch", () 
   assert.match(ctx, /get_project_context/);
   assert.match(ctx, /get_task_context with project_id "prj_test123" and branch "issue-765-task-context"/);
   assert.match(ctx, /task_not_found/);
+  assert.match(ctx, /get_task_activity/);
+  assert.match(ctx, /task\.repository.*task\.issue/);
+  assert.match(ctx, /Never mark.*reviewed automatically/);
+  assert.doesNotMatch(ctx, /acknowledge_task_activity/);
 });
 
 test("on main, a detached HEAD or outside git: no task context", () => {
   for (const dir of [onBranch("main"), makeProject()]) {
     const ctx = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir }).json.hookSpecificOutput.additionalContext;
-    assert.doesNotMatch(ctx, /get_task_context/);
+    assert.doesNotMatch(ctx, /get_task_context|get_task_activity/);
   }
 });
 
@@ -90,14 +94,14 @@ test("only a plain branch name is put in the prompt", () => {
   // is a plain name and passes); anything outside letters, digits and . _ / - never reaches the prompt.
   const odd = onBranch("weird#branch");
   const ctx2 = runHook("session-start.mjs", { source: "startup", cwd: odd }, { projectDir: odd }).json.hookSpecificOutput.additionalContext;
-  assert.doesNotMatch(ctx2, /get_task_context/);
+  assert.doesNotMatch(ctx2, /get_task_context|get_task_activity/);
 });
 
 test("opt-out HOOKIE_PLUGIN_TASK_CONTEXT=0 keeps the project context", () => {
   const dir = onBranch("issue-1-x");
   const ctx = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir, env: { HOOKIE_PLUGIN_TASK_CONTEXT: "0" } }).json.hookSpecificOutput.additionalContext;
   assert.match(ctx, /get_project_context/);
-  assert.doesNotMatch(ctx, /get_task_context/);
+  assert.doesNotMatch(ctx, /get_task_context|get_task_activity/);
 });
 
 test("on a working branch: also starts a Hookie session (#767), unless HOOKIE_PLUGIN_SESSIONS=0", () => {
@@ -108,6 +112,7 @@ test("on a working branch: also starts a Hookie session (#767), unless HOOKIE_PL
   const off = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir, env: { HOOKIE_PLUGIN_SESSIONS: "0" } }).json.hookSpecificOutput.additionalContext;
   assert.doesNotMatch(off, /start_session/);
   assert.match(off, /get_task_context/);
+  assert.match(off, /get_task_activity/);
   const main = onBranch("main");
   assert.doesNotMatch(runHook("session-start.mjs", { source: "startup", cwd: main }, { projectDir: main }).json.hookSpecificOutput.additionalContext, /start_session/);
 });

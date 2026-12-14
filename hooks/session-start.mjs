@@ -32,7 +32,11 @@ guard(() => {
     parts.push(
       `This session is on the branch "${branch}". Then call get_task_context with project_id "${project.project_id}" and branch "${branch}" ` +
         `for this task's issue, its pull requests, the latest failed check, the hand-off notes earlier agents left on it and the project's conventions. ` +
-        `If it answers task_not_found, Hookie has no task for this branch yet: carry on with the project context.`,
+        `If it answers task_not_found, carry on with the project context. ` +
+        `If the project matches, the issue is unambiguous and get_task_activity is available, call it once with the same project_id and issue. ` +
+        `For GitHub use the matching task.repository followed by task.issue (owner/repo#42). For Linear use task.issue alone. ` +
+        `Skip missing or mismatched identifiers. Summarize changed sections, flag limited results and respect active claims. ` +
+        `Never mark the issue reviewed automatically.`,
     );
     // Hookie #767: a working session, so other agents and factories see who is on this task.
     if (!disabled("HOOKIE_PLUGIN_SESSIONS"))

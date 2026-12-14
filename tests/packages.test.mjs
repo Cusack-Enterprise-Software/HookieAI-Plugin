@@ -210,3 +210,15 @@ test("antigravity: an always-on rule that keeps Hookie's ground rules in every s
   assert.match(t, /secret/);
   for (const s of SKILLS) assert.ok(t.includes(`\`${s}\``), `rule names ${s}`);
 });
+
+test("every portable handoff preserves the review boundary", () => {
+  for (const tool of TOOLS) {
+    const skill = (name) => readFileSync(P(tool, "skills", name, "SKILL.md"), "utf8");
+    assert.match(skill("hookie-context"), /get_task_activity/);
+    const delivery = skill("hookie-delivery");
+    assert.match(delivery, /task\.repository/);
+    assert.match(delivery, /explicitly asks to mark/);
+    assert.match(delivery, /acknowledge_task_activity/);
+    assert.match(delivery, /409.*read again/);
+  }
+});
