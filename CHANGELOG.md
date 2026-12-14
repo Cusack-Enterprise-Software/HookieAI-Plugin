@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+Describe when to use project memory, forms, webhook recovery, workflows and dashboards across supported coding agents.
+
 ## 0.3.2
 
 - Working sessions (Hookie #767): on a working branch, SessionStart asks Claude to call `start_session`,
