@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+On a linked working branch, ask for changes since the last explicit issue review when Hookie offers the tool. Portable skills explain how to resume safely, respect another agent's claim and handle stale reviews. Reading leaves the review pending.
+
 ## 0.3.3
 
 Describe when to use project memory, forms, webhook recovery, workflows and dashboards across supported coding agents.

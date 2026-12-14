@@ -152,6 +152,16 @@ Notes:
 - Cowork runs plugin hooks on your device. Whether every hook event fires in Cowork is not documented; the commands,
   skills and connector work either way.
 
+## Review an issue across clients
+
+When a linked branch resolves to one issue, SessionStart asks Claude to read `get_task_activity`
+if available. The portable skills teach the same workflow. Each credential has its own review.
+Reading and ending a session leave the review pending. Acknowledge only the revision you
+reviewed. If it has changed, review the latest details first.
+
+[Walk through a failed check and handoff](https://hookie.ai/guides/shared-agent-memory/).
+A missing tool or ambiguous repository leaves the existing project context available.
+
 ## Other agent tools (Codex, Cursor, any MCP client)
 
 The plugin is for Claude Code and Cowork, but the project's context is shared by every agent that works

@@ -18,6 +18,9 @@ Never store a secret: write `[REDACTED: what it is]` in its place.
 
 - **Start of work:** `get_project_context` gives the latest thread summary, recent decisions and
   memories and the documents index in one call. Prefer it to several list calls.
+- **Resume an issue.** For a known issue, use `get_task_activity` if available to review changes
+  since this credential's last explicit review. Follow the `hookie-delivery` skill for issue selection
+  and handling active claims. Do not mark a review complete on startup.
 - **A question about the past:** `search_project_knowledge` searches memories and decisions by word,
   documents by meaning and the graph by name, all at once. Use it before guessing.
 - **Browse:** `list_memories` (filter by project, kind, tag or thread), `get_memory` for one in full,
