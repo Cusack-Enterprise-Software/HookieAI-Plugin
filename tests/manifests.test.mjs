@@ -60,9 +60,12 @@ test("commands and skills exist with frontmatter", () => {
     const body = readFileSync(join(ROOT, "commands", `${c}.md`), "utf8");
     assert.match(body, /^---\ndescription: .+\n/);
   }
-  for (const s of ["hookie-context", "agentic-context"]) {
+  for (const s of readdirSync(join(ROOT, "skills"))) {
     const body = readFileSync(join(ROOT, "skills", s, "SKILL.md"), "utf8");
     assert.match(body, new RegExp(`^---\\nname: ${s}\\ndescription: .+`));
+    // A colon followed by whitespace breaks unquoted YAML and hides the skill from skills --list.
+    const description = /^description: (.+)$/m.exec(body)[1];
+    if (!/^["']/.test(description)) assert.doesNotMatch(description, /:\s/, s);
   }
 });
 

@@ -216,6 +216,13 @@ test("every portable handoff preserves the review boundary", () => {
     const skill = (name) => readFileSync(P(tool, "skills", name, "SKILL.md"), "utf8");
     assert.match(skill("hookie-context"), /get_task_activity/);
     const delivery = skill("hookie-delivery");
+    for (const name of ["hookie-context", "hookie-delivery"]) {
+      assert.match(skill(name), /compact: true, budget: 1500, shared: false/);
+      assert.match(skill(name), /`resume`/);
+    }
+    assert.match(skill("hookie-brain"), /`resume`/);
+    assert.match(delivery, /sections\.handoffs\[0\]/);
+    assert.match(delivery, /decision_conflict/);
     assert.match(delivery, /task\.repository/);
     assert.match(delivery, /explicitly asks to mark/);
     assert.match(delivery, /acknowledge_task_activity/);

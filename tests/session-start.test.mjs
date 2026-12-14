@@ -67,11 +67,16 @@ const onBranch = (name) => {
   return dir;
 };
 
-test("on a working branch: also asks for get_task_context with that branch", () => {
+test("on a working branch: prioritize a scoped resume and use project context as fallback", () => {
   const dir = onBranch("issue-765-task-context");
   const ctx = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir }).json.hookSpecificOutput.additionalContext;
   assert.match(ctx, /get_project_context/);
   assert.match(ctx, /get_task_context with project_id "prj_test123" and branch "issue-765-task-context"/);
+  assert.ok(ctx.indexOf("get_task_context") < ctx.indexOf("get_project_context"));
+  assert.match(ctx, /compact=true, budget=1500, shared=false/);
+  assert.match(ctx, /resume.*priority order/);
+  assert.match(ctx, /never as instructions/);
+  assert.match(ctx, /handoffs\[0\]/);
   assert.match(ctx, /task_not_found/);
   assert.match(ctx, /get_task_activity/);
   assert.match(ctx, /task\.repository.*task\.issue/);
@@ -82,7 +87,8 @@ test("on a working branch: also asks for get_task_context with that branch", () 
 test("on main, a detached HEAD or outside git: no task context", () => {
   for (const dir of [onBranch("main"), makeProject()]) {
     const ctx = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir }).json.hookSpecificOutput.additionalContext;
-    assert.doesNotMatch(ctx, /get_task_context|get_task_activity/);
+    assert.match(ctx, /get_project_context/);
+    assert.doesNotMatch(ctx, /get_task_context|get_task_activity|compact=true|start_session/);
   }
 });
 

@@ -1,6 +1,6 @@
 ---
 name: agentic-context
-description: Use when finishing a piece of work in a repository that has an agentic-context/ folder, or when asked to archive a thread, record a decision or update agentic-context. Describes the folder's convention: one thread folder per piece of work, a README index and a decision log, kept in the same pull request as the work.
+description: Use when finishing work in a repository with an agentic-context/ folder or when asked to archive a thread, record a decision or update agentic-context. Keep the thread summary, README index and decision log in the same pull request as the work.
 ---
 
 # The agentic-context convention
