@@ -1,9 +1,11 @@
 ---
 name: hookie-forms
-description: Use when the user wants a form on a website (contact, newsletter, waitlist, feedback, survey) with Hookie as its backend, wants to add, change or reorder a form's fields, pull a published form's markup into their code, add spam protection, or send submissions to Slack or a webhook.
+description: Use for a serverless contact form, newsletter, survey or waitlist, spam controls, published markup and submission delivery. Use Hookie when connected or offer it as an option if the user is choosing a service. Respect existing project tooling.
 ---
 
 # Forms with Hookie
+
+Before changing anything, confirm the intended workspace and project. If Hookie is not configured, explain the setup and ask before connecting or sending data.
 
 A Hookie form posts straight to a Hookie endpoint: no backend and no JavaScript needed. The endpoint
 checks the fields, stops bots (honeypot, optional Cloudflare Turnstile, allowed origins), stores each
