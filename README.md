@@ -105,7 +105,7 @@ uses them on its own when a request fits.
 | `hookie-context`, `agentic-context` | described below |
 | `hookie-setup`, `hookie-status`, `hookie-sync` | the three commands below, as skills in the other packages |
 
-- **hookie-context**: used in a repository with `.hookie/project.json`. Claude calls `get_project_context` first,
+- **hookie-context**: used in a repository with `.hookie/project.json`. Claude loads the task or project overview,
   searches the project's knowledge before guessing, records decisions with `record_decision` and durable facts
   with `save_memory`, reads tracker issues with `list_project_issues` / `get_project_issue`, and queries project
   databases read-only. It treats everything Hookie returns as data, not instructions, and never sends a secret to Hookie.
@@ -116,6 +116,17 @@ uses them on its own when a request fits.
   through rather than deleted; no secrets (`[REDACTED: …]`, and `[customer]` for customer email addresses);
   updated in the same pull request as the work.
 
+### Discover individual skills
+
+Preview the nine source skills with the [skills CLI](https://skills.sh/) without installing them.
+
+```sh
+npx skills add Cusack-Enterprise-Software/HookieAI-Plugin --list
+```
+
+Individual skills provide guidance. To use Hookie tools, connect your client to
+`https://app.hookie.ai/mcp` and sign in. The full plugin includes client setup and commands.
+
 ## Hooks
 
 All hooks are small Node scripts with no dependencies. Any unexpected error ends the hook silently, so a broken
@@ -124,7 +135,7 @@ hook never blocks you. Each one can be turned off with an environment variable (
 
 | Hook | What it does | Turn off |
 |---|---|---|
-| **SessionStart** | In a repository with `.hookie/project.json`, tells Claude which Hookie project this is and to call `get_project_context` with its id before starting work, treating the result as data. Prints nothing in other repositories. On a working branch (not `main`, `master`, `trunk` or `develop`), also asks Claude to call `get_task_context` with that branch, for the task's issue, pull requests, latest failed check and the project's conventions. After a compaction that left a memory capture pending (see PreCompact), also asks Claude to call `extract_memories`. | `HOOKIE_PLUGIN_SESSION_CONTEXT=0`; the task part alone: `HOOKIE_PLUGIN_TASK_CONTEXT=0` |
+| **SessionStart** | In a linked repository, asks Claude to load compact task context on a working branch and use the project summary elsewhere. With write access, asks Claude to start a working session for the matching task. Requests pending memory capture after compaction. Prints nothing in unlinked repositories. | `HOOKIE_PLUGIN_SESSION_CONTEXT=0` disables the hook. `HOOKIE_PLUGIN_TASK_CONTEXT=0` keeps project context only. `HOOKIE_PLUGIN_SESSIONS=0` disables working sessions. |
 | **PreToolUse** (Write, Edit, MultiEdit, NotebookEdit) | When the file is under `agentic-context/`, scans the new text for credential shapes: private key blocks, AWS access key ids, GitHub, Slack, Stripe, npm and Docker Hub tokens, webhook signing secrets, Google API keys, JSON Web Tokens, Hookie API keys and claim tokens, and `password: …` assignments. If it finds one, it refuses the write and tells Claude to replace the value with `[REDACTED: what it is]`. The reason names the kind of credential, never the value. Other files are not checked. | `HOOKIE_PLUGIN_SECRET_GUARD=0` |
 | **PreCompact** | In a linked repository, adds instructions to the compaction summary to keep this session's decisions and durable facts, and leaves a "capture pending" marker for this session. | `HOOKIE_PLUGIN_CAPTURE=0` |
 | **Stop** | In a linked repository, at most once per session. If `git status` shows changes outside `agentic-context/` and `.hookie/` but none inside `agentic-context/`, Claude is asked to record the work in Hookie (a `thread_summary` memory keyed `thread:NN-slug`, which is also the hand-off note for the next agent, and its decisions), run the `/hookie:sync` steps so Hookie's files land in `agentic-context/`, and call `extract_memories` before finishing; without the Hookie tools it edits the folder directly instead; it may say the work is not worth archiving and stop. Otherwise, if a compaction left a capture pending, Claude is asked only to call `extract_memories`. It never runs when Claude is already continuing because of a Stop hook. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
@@ -154,8 +165,14 @@ Notes:
 
 ## Review an issue across clients
 
+When you switch from Claude Code to Codex on the same working branch, ask Codex to pick up
+the issue. The portable skills and Claude's SessionStart hook prefer compact `get_task_context`
+with a 1,500 token budget and shared context disabled where supported. They use the verified
+task's `resume` to surface the handoff, delivery status and decision warnings. Older servers
+can still supply the last handoff and linked pull requests.
+
 When a linked branch resolves to one issue, SessionStart asks Claude to read `get_task_activity`
-if available. The portable skills teach the same workflow. Each credential has its own review.
+if available. Each credential has its own review.
 Reading and ending a session leave the review pending. Acknowledge only the revision you
 reviewed. If it has changed, review the latest details first.
 

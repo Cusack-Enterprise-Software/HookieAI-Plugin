@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.5
+
+- Start linked branches with compact task context. The hook and portable skills prioritize the
+  latest handoff, delivery status and decision warnings when another agent resumes the work.
+  Handoffs include the commit, test results and open work. Older servers can still return
+  their existing handoffs. Reviews stay pending.
+- Respect `HOOKIE_PLUGIN_TASK_CONTEXT=0` when the Stop hook asks for a session handoff.
+- Fix skill discovery for `agentic-context` by correcting its YAML description.
+
 ## 0.3.4
 
 On a linked working branch, ask for changes since the last explicit issue review when Hookie offers the tool. Portable skills explain how to resume safely, respect another agent's claim and handle stale reviews. Reading leaves the review pending.

@@ -165,14 +165,18 @@ test("on a working branch: asks for end_session with a hand-off note, also when 
   const first = runHook("stop.mjs", { session_id: "h1" }, { projectDir: dir, stateDir: tmp() });
   assert.match(first.json.reason, /end_session/);
   assert.match(first.json.reason, /handoff_note/);
+  assert.match(first.json.reason, /verified matching task with write access/);
+  assert.match(first.json.reason, /commit or uncommitted state.*tests and any failures/);
   assert.match(first.json.reason, /branch "issue-767-claims"/);
   archiveChange(dir);
   const second = runHook("stop.mjs", { session_id: "h2" }, { projectDir: dir, stateDir: tmp() });
   assert.equal(second.json?.decision, "block");
   assert.match(second.json.reason, /hand-off note/);
   assert.doesNotMatch(second.json.reason, /DECISIONS\.md/);
-  const off = runHook("stop.mjs", { session_id: "h3" }, { projectDir: dir, stateDir: tmp(), env: { HOOKIE_PLUGIN_SESSIONS: "0" } });
-  assert.equal(off.stdout, "");
+  for (const setting of ["HOOKIE_PLUGIN_SESSIONS", "HOOKIE_PLUGIN_TASK_CONTEXT"]) {
+    const off = runHook("stop.mjs", { session_id: "h3" }, { projectDir: dir, stateDir: tmp(), env: { [setting]: "0" } });
+    assert.equal(off.stdout, "", setting);
+  }
 });
 
 test("on main: no hand-off ask", () => {

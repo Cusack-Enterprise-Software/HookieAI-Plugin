@@ -40,7 +40,7 @@ test("write-block renders the one template into AGENTS.md and CLAUDE.md, idempot
   const agents = readFileSync(join(dir, "AGENTS.md"), "utf8");
   assert.ok(agents.startsWith("# Agents\n\nKeep this.\n\n<!-- hookie:begin -->"));
   assert.match(agents, /project id `prj_test123`/);
-  for (const step of ["get_project_context", "claim_work_item", "record_decision", "thread_summary", "get_agentic_context", "import_agentic_context"]) assert.match(agents, new RegExp(step));
+  for (const step of ["get_task_activity", "get_task_context", "resume", "get_project_context", "claim_work_item", "record_decision", "thread_summary", "handoff_note", "get_agentic_context", "import_agentic_context"]) assert.match(agents, new RegExp(step));
   assert.doesNotMatch(agents, /\{\{/);
   const second = run();
   assert.match(second.stdout, /AGENTS\.md: unchanged\nCLAUDE\.md: unchanged/);

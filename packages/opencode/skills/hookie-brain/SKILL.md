@@ -16,11 +16,12 @@ Never store a secret: write `[REDACTED: what it is]` in its place.
 
 ## Recall
 
-- **Start of work:** `get_project_context` gives the latest thread summary, recent decisions and
-  memories and the documents index in one call. Prefer it to several list calls.
-- **Resume an issue.** For a known issue, use `get_task_activity` if available to review changes
-  since this credential's last explicit review. Follow the `hookie-delivery` skill for issue selection
-  and handling active claims. Do not mark a review complete on startup.
+- **Resume a task.** Follow `hookie-delivery` for issue selection and active claims. Use the
+  verified task's `resume` from `get_task_activity`, compact `get_task_context` or an existing
+  `start_session` result. Check stale or conflicting decisions before relying on them. Leave
+  the review pending.
+- **Project overview.** Without a matching task, `get_project_context` gives the latest thread
+  summary, recent decisions, memories and the documents index in one call.
 - **A question about the past:** `search_project_knowledge` searches memories and decisions by word,
   documents by meaning and the graph by name, all at once. Use it before guessing.
 - **Browse:** `list_memories` (filter by project, kind, tag or thread), `get_memory` for one in full,

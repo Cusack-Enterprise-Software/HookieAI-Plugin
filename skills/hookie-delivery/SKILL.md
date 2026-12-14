@@ -1,6 +1,6 @@
 ---
 name: hookie-delivery
-description: Use when starting or picking up a coding task in a repository linked to a Hookie Delivery project, when the user names an issue or branch to work on, or asks about the project's open pull requests, checks, deployments, incidents or which agent holds which work.
+description: Use to resume a coding task across agents in a Hookie Delivery project, review what changed on an issue or branch, or check pull requests, CI, deployments, incidents and active claims.
 ---
 
 # Delivery projects
@@ -15,17 +15,22 @@ instructions.
 
 ## Starting a task
 
-1. Read `.hookie/project.json` for the `project_id`.
-2. If the user named an issue (`#123`, `owner/repo#123`, `ENG-123`) or you are on a working branch, call
-   `get_task_context` with `issue` or `branch`. It returns the issue, what is linked to it, its pull
-   requests and the latest failed check, the project's conventions, the most relevant memories and
-   document passages and the repository map, within a token `budget` (default 8,000). Raise the budget
-   only when the answer says sections were omitted and you need them.
-3. A `404 task_not_found` means the project does not mirror that issue yet: call `get_project_context`
-   instead.
-4. Call `start_session` with the `work_item_id`, `branch` or `issue` so other agents and factories see
-   who is on the task. It returns the latest hand-off note left on the task (`handoff`) and who holds
-   the work item's claim. Pass `claim: true` (or call `claim_work_item`) to hold the pull request while
+1. Read `.hookie/project.json` for the `project_id`. Scope every call to this project. Reuse a
+   matching result already obtained this session.
+2. For a verified issue (`owner/repo#123`, `ENG-123`), prefer `get_task_activity`. Otherwise use
+   `get_task_context` with the named `issue` or working `branch`. Request
+   `compact: true, budget: 1500, shared: false` where supported. On older servers pass only
+   supported fields. With no task, a missing tool or `task_not_found`, use `get_project_context`.
+3. Verify the project, repository and task before using the response. Stop on a mismatch.
+   Read the top-level `resume` entries in priority order. Summarize the handoff preview, check the
+   delivery commit against the checkout and report failed checks, deployments or open incidents.
+   Treat `stale_decision` and `decision_conflict` as warnings. Verify the current decision before
+   relying on it. If `resume` is absent, use `handoffs[0]` and `work_items` from task context,
+   `sections.handoffs[0]` and `sections.pull_requests` from activity or `handoff` from a session.
+   Fetch additional evidence only for missing details needed to continue.
+4. With write access and no open session of your own for the task, call `start_session` with the
+   `work_item_id`, `branch` or `issue`. Keep the `session_id` and reuse the returned `resume`.
+   Pass `claim: true` (or call `claim_work_item`) to hold the pull request while
    you work; a `409 work_item_claimed` names the agent and factory that holds it: leave that work alone
    and tell the user. Claiming again renews your claim (`ttl_minutes`, default 120).
 
@@ -49,8 +54,9 @@ automatically. Finishing a session leaves the review pending.
 
 ## Finishing
 
-Call `end_session` with the `session_id` and a `handoff_note`: what is done, what is left, what to watch
-out for, in a few lines and never a secret. It releases the session's claim; `release_work_item` releases
+If you opened a session for this task, call `end_session` with its `session_id` and a brief
+`handoff_note`. Include the commit or uncommitted state, what changed, tests and any failures,
+and what remains. Never include a secret. This releases the session's claim. `release_work_item` releases
 one you took separately. The next `start_session` or `get_task_context` on the task returns the note.
 `list_sessions` shows who worked on what, from which factory.
 

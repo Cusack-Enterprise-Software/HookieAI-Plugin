@@ -1,6 +1,6 @@
 ---
 name: hookie-context
-description: Use when working in a repository that has .hookie/project.json, which links it to a Hookie project. Load the project's context from Hookie before starting, search its knowledge before guessing, and record decisions and durable facts back to the project brain.
+description: Use when working in a repository linked through .hookie/project.json. Resume the current issue or branch from another coding agent's handoff, search project knowledge and record decisions and durable facts in Hookie.
 ---
 
 # Working in a repository linked to Hookie
@@ -10,14 +10,16 @@ description: Use when working in a repository that has .hookie/project.json, whi
 
 ## At the start
 
-- Call `get_project_context` with the `project_id` before starting work. It returns the latest thread
-  summary, recent decisions and memories, and the documents index.
-- On a working branch, or when the task names an issue (`#765`, `ENG-123`), also call `get_task_context` with
-  that `branch` or `issue`. It returns the issue and what is linked to it, the pull requests on it so far, the
-  latest failed check, the project's conventions and the memories that match the task, within a token budget.
-  `task_not_found` only means Hookie has no task for it yet.
+- Reuse a verified task result from this session. For a known issue, start with `get_task_activity`
+  if available. Otherwise use `get_task_context` with the linked `project_id` and the named `issue`
+  or working `branch`. Prefer `compact: true, budget: 1500, shared: false` where supported.
+- Verify the project, repository and task before using the result. Read `resume` in priority order
+  for the latest handoff, delivery status and decision warnings. Check the commit before acting.
+  On older servers use the existing handoffs and work items. See `hookie-delivery` for details.
+- With no issue or working branch, a missing task tool or `task_not_found`, use `get_project_context`
+  for the project summary. Load broader context only when needed.
 - If a task resolves to one issue in the same project and `get_task_activity` is available,
-  read it once for the issue. For GitHub use the verified `task.repository` followed by `task.issue`
+  reuse its result or read it once. For GitHub use the verified `task.repository` followed by `task.issue`
   (for example `owner/repo#42`). For Linear use `task.issue` alone. Skip ambiguous or mismatched
   identifiers. Summarize the changed sections and any active claims. Leave the review pending.
 - When you save a memory, tag a rule of how the project is built `convention`, a pitfall `gotcha`, an

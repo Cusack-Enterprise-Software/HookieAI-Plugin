@@ -3,8 +3,10 @@
 The Hookie plugin connects this agent to Hookie's MCP server. Hookie is the
 agent brain for the user's projects: memory, decisions, documents, forms, webhooks and durable workflows.
 
-- In a repository with `.hookie/project.json`, call `get_project_context` with its `project_id` before
-  starting work, and search with `search_project_knowledge` before guessing about past work.
+- In a repository with `.hookie/project.json`, use its `project_id`. Follow `hookie-delivery` to
+  read the verified task's `resume` from `get_task_activity` or compact `get_task_context`.
+  If no task resolves, use `get_project_context`. Search with `search_project_knowledge`
+  before guessing about past work.
 - Use the Hookie skills for detail: `hookie-connect` (sign-in and access), `hookie-brain`,
   `hookie-webhooks`, `hookie-workflows`, `hookie-forms`, `hookie-data`, `hookie-delivery`,
   `hookie-setup`, `hookie-sync`, `hookie-status`, `hookie-context` and `agentic-context`.

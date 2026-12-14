@@ -171,6 +171,8 @@ export function workingBranch(dir) {
 
 /** What Claude is asked to do before finishing on a working branch (Hookie #767). */
 export function handoffInstruction(project, branch) {
-  return `End your Hookie working session with end_session (project_id ${JSON.stringify(project.project_id)}, the session_id start_session gave you) and a handoff_note for the next agent on this task: what is done, what is left, what to watch out for, in a few lines and never a secret. ` +
-    `If you did not start one, call start_session with project_id ${JSON.stringify(project.project_id)} and branch ${JSON.stringify(branch)} first. If the Hookie tools are not connected, skip this.`;
+  return `Skip the session handoff unless you have a verified matching task with write access. ` +
+    `If you have no session for that task, call start_session with project_id ${JSON.stringify(project.project_id)} and branch ${JSON.stringify(branch)} first. ` +
+    `Call end_session with the same project_id and only the session_id start_session gave you. ` +
+    `In handoff_note give the commit or uncommitted state, what changed, tests and any failures, and what remains. Keep it brief and never include secrets.`;
 }

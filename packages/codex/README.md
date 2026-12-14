@@ -21,7 +21,7 @@ https://docs.hookie.ai/agent-plugins
 
 - **hookie-connect**: check the connection, sign-in and access level, and set Hookie up by hand in any
   agent tool.
-- **hookie-context**: load a linked repository's project context before work, search its knowledge
+- **hookie-context**: resume a linked task or load the project overview, search its knowledge
   before guessing, and record decisions and durable facts.
 - **hookie-brain**: memories, decisions, documents, knowledge search, duplicate review and the
   knowledge graph.
@@ -33,8 +33,8 @@ https://docs.hookie.ai/agent-plugins
   your framework, and where submissions go.
 - **hookie-data**: records and their history, saved views, workspace tables and dashboards, and
   read-only queries on a connected Postgres database.
-- **hookie-delivery**: start a coding task from its issue or branch with the project's ledger of pull
-  requests, checks, deployments and incidents.
+- **hookie-delivery**: pick up another agent's handoff from an issue or branch. Review the
+  matching commit, checks, deployments, incidents and any stale or conflicting decisions.
 - **hookie-setup**: link the repository to a Hookie project. It writes `.hookie/project.json` (no
   credentials), scaffolds `agentic-context/`, and writes one managed instructions block into `AGENTS.md`
   and `CLAUDE.md` so every agent tool on the repository reads the same rules.

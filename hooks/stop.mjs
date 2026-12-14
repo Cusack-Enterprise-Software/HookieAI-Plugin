@@ -64,7 +64,7 @@ guard(() => {
   const code = changes.filter((p) => !underAc(p) && !underHookie(p));
   const archive = changes.filter(underAc);
 
-  const branch = disabled("HOOKIE_PLUGIN_SESSIONS") ? null : workingBranch(dir);
+  const branch = disabled("HOOKIE_PLUGIN_SESSIONS") || disabled("HOOKIE_PLUGIN_TASK_CONTEXT") ? null : workingBranch(dir);
   const handoff = branch && code.length ? `${handoffInstruction(project, branch)} ` : "";
 
   let reason;
