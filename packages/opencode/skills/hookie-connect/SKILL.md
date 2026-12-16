@@ -14,8 +14,13 @@ the name `hookie`; this skill is for checking it and for fixing it when it is no
 
 Call `get_workspace`. It answers with the workspace slug, your role and the plan.
 
-- **It works:** report the workspace, role and plan in one line, then call `list_projects` if the user
-  has not named a project yet.
+- **It works.** Confirm the workspace matches the request and any linked `.hookie/project.json`.
+  To verify access, call `list_projects` and match the exact project. Call `get_project_context`
+  with its `project_id` and `shared: false` where supported. Report whether the read succeeded
+  without copying private content. Listing tools or projects alone cannot verify a context read.
+- **Wrong workspace or missing project.** Stop on a mismatch. Never pick another project or
+  create a replacement. A person can check Settings → Connected agents → Change access for this
+  connection, then choose the intended workspace and project access. Recheck after the change.
 - **No Hookie tools at all:** the MCP server is not enabled in this agent tool. Use the manual setup in
   step 3 for the tool you are running in.
 - **It asks for sign-in (401):** the user signs in with their own Hookie account. Most agent tools open
@@ -28,8 +33,8 @@ itself, so there is no client id or secret to configure).
 
 ## 2. Access levels
 
-A connected agent starts **read-only** (`hookie:read`). A person widens it in the Hookie console:
-Settings → Connected agents (https://app.hookie.ai/#/settings/agents).
+Keep connection checks **read-only** (`hookie:read`) even with broader permissions. A person
+controls access in the Hookie console under Settings → Connected agents (https://app.hookie.ai/#/settings/agents).
 
 | Level | Lets the agent |
 | --- | --- |

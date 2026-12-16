@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { runHook, makeProject, fake } from "./helpers.mjs";
 import { findSecrets, inAgenticContext } from "../hooks/guard-secrets.mjs";
@@ -72,4 +73,14 @@ test("bad input exits 0 silently", () => {
 test("findSecrets names kinds only", () => {
   assert.deepEqual(findSecrets("nothing here"), []);
   assert.ok(findSecrets(fake.stripe()).length > 0);
+});
+
+test("blocks named private handles in archives without blocking public IDs or placeholders", () => {
+  const id = randomUUID();
+  for (const value of [JSON.stringify({ board_session: id }), `BOARD_SESSION=${id}`, `\`board_session\`: \`${id}\``, `--board-session ${id}`]) {
+    const r = write("agentic-context/DECISIONS.md", value);
+    assert.equal(r.json?.hookSpecificOutput.permissionDecision, "deny");
+    assert.ok(!r.stdout.includes(id));
+  }
+  assert.deepEqual(findSecrets(`session_id: ${id}\nboard_session: [REDACTED: private handle]`), []);
 });

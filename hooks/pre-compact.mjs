@@ -23,7 +23,7 @@ guard(() => {
   process.stdout.write(
     `This repository is linked to the Hookie project "${project.project_slug}". ` +
       `In the summary, keep a short list of the decisions made and the durable facts learned in this session ` +
-      `(what was decided and why, conventions, gotchas), one per line, without any credential or secret value. ` +
+      `(what was decided and why, conventions, gotchas), one per line. Exclude credentials, session handles, raw logs, private text and tool output. ` +
       `They have not been sent to Hookie yet.`,
   );
 });

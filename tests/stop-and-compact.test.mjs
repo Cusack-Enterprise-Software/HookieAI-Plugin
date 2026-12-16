@@ -92,6 +92,7 @@ test("PreCompact leaves a marker and adds summary instructions; Stop then asks f
   const pc = runHook("pre-compact.mjs", { session_id: "c1", trigger: "auto", custom_instructions: null }, { projectDir: dir, stateDir: state });
   assert.equal(pc.code, 0);
   assert.match(pc.stdout, /decisions/);
+  assert.match(pc.stdout, /session handles/);
   assert.ok(existsSync(join(state, "c1.pending-capture")));
 
   const stop = runHook("stop.mjs", { session_id: "c1", stop_hook_active: false }, { projectDir: dir, stateDir: state });
@@ -164,6 +165,7 @@ test("on a working branch: asks for end_session with a hand-off note, also when 
   codeChange(dir);
   const first = runHook("stop.mjs", { session_id: "h1" }, { projectDir: dir, stateDir: tmp() });
   assert.match(first.json.reason, /end_session/);
+  assert.doesNotMatch(first.json.reason, /start_session/);
   assert.match(first.json.reason, /handoff_note/);
   assert.match(first.json.reason, /verified matching task with write access/);
   assert.match(first.json.reason, /commit or uncommitted state.*tests and any failures/);
@@ -176,6 +178,21 @@ test("on a working branch: asks for end_session with a hand-off note, also when 
   for (const setting of ["HOOKIE_PLUGIN_SESSIONS", "HOOKIE_PLUGIN_TASK_CONTEXT"]) {
     const off = runHook("stop.mjs", { session_id: "h3" }, { projectDir: dir, stateDir: tmp(), env: { [setting]: "0" } });
     assert.equal(off.stdout, "", setting);
+  }
+});
+
+test("compaction and stop remind the agent to send only authorized summaries without transcript paths", () => {
+  const dir = makeProject({ git: true });
+  const input = { session_id: "private", transcript_path: "/private/transcript.jsonl" };
+  const opts = { projectDir: dir, stateDir: tmp() };
+  runHook("pre-compact.mjs", input, opts);
+  const resumed = runHook("session-start.mjs", { ...input, source: "compact" }, opts);
+  codeChange(dir);
+  const stopped = runHook("stop.mjs", input, opts);
+  for (const reminder of [resumed.json.hookSpecificOutput.additionalContext, stopped.json.reason]) {
+    assert.ok(!reminder.includes(input.transcript_path));
+    assert.match(reminder, /authorized.*extract_memories/);
+    assert.match(reminder, /session handles.*raw logs/);
   }
 });
 
