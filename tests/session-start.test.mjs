@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { runHook, makeProject, tmp } from "./helpers.mjs";
+import { runHook, makeProject, tmp, fake } from "./helpers.mjs";
 
 test("linked repo: tells Claude to call get_project_context", () => {
   const dir = makeProject();
@@ -110,15 +110,81 @@ test("opt-out HOOKIE_PLUGIN_TASK_CONTEXT=0 keeps the project context", () => {
   assert.doesNotMatch(ctx, /get_task_context|get_task_activity/);
 });
 
-test("on a working branch: also starts a Hookie session (#767), unless HOOKIE_PLUGIN_SESSIONS=0", () => {
+test("on a working branch: authorized Hookie sessions (#767), unless HOOKIE_PLUGIN_SESSIONS=0", () => {
   const dir = onBranch("issue-767-claims");
   const ctx = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir }).json.hookSpecificOutput.additionalContext;
   assert.match(ctx, /start_session with project_id "prj_test123" and branch "issue-767-claims"/);
   assert.match(ctx, /hand-off note/);
   const off = runHook("session-start.mjs", { source: "startup", cwd: dir }, { projectDir: dir, env: { HOOKIE_PLUGIN_SESSIONS: "0" } }).json.hookSpecificOutput.additionalContext;
   assert.doesNotMatch(off, /start_session/);
+  assert.doesNotMatch(off, /save_session_checkpoint|get_session_checkpoint|board_session/);
   assert.match(off, /get_task_context/);
   assert.match(off, /get_task_activity/);
   const main = onBranch("main");
   assert.doesNotMatch(runHook("session-start.mjs", { source: "startup", cwd: main }, { projectDir: main }).json.hookSpecificOutput.additionalContext, /start_session/);
+});
+
+test("a working branch can recover a checkpoint or request scoped code context before a PR exists", () => {
+  const dir = onBranch("fix-delivery");
+  const git = (...args) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" }).trim();
+  git("-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "core.hooksPath=/dev/null",
+    "commit", "-q", "--no-gpg-sign", "--allow-empty", "-m", "fixture");
+  const sha = git("rev-parse", "HEAD");
+  for (const url of ["https://github.com/acme/service.git", "git@github.com:acme/service.git", "ssh://git@github.com/acme/service"]) {
+    git("config", "remote.origin.url", url);
+    const ctx = runHook("session-start.mjs", { source: "startup" }, { projectDir: dir }).json.hookSpecificOutput.additionalContext;
+    assert.ok(ctx.indexOf("list_projects") >= 0 && ctx.indexOf("list_projects") < ctx.indexOf("get_task_context"));
+    assert.match(ctx, /task_not_found.*get_code_context.*token_budget/);
+    assert.ok(ctx.indexOf("get_code_context") < ctx.indexOf("get_project_context"));
+    assert.match(ctx, /acme\/service/);
+    assert.ok(ctx.includes(sha));
+    assert.ok(!ctx.includes(url));
+    assert.match(ctx, /get_session_checkpoint.*head_sha/);
+    assert.match(ctx, /stale.*unknown/i);
+    assert.match(ctx, /opt.in.*save_session_checkpoint.*expected_revision/i);
+    assert.match(ctx, /board_session.*private/i);
+    assert.match(ctx, /get_brain_map/);
+    assert.match(ctx, /propose_lesson.*review/);
+  }
+});
+
+test("ambiguous, credentialed and untrusted origins never enter Claude's instructions", () => {
+  const dir = onBranch("fix-branch");
+  for (const urls of [
+    [`https://${fake.github()}@github.com/private/example.git`],
+    ["https://github.com.example.com/private/example.git"],
+    [`https://github.com/private/${fake.hookie()}.git`],
+    ["https://github.com/private/example.git?token=redacted"],
+    ["https://github.com/private/example.git", "git@github.com:private/other.git"],
+  ]) {
+    for (const [i, url] of urls.entries()) {
+      execFileSync("git", ["-C", dir, "config", i ? "--add" : "--replace-all", "remote.origin.url", url]);
+    }
+    const r = runHook("session-start.mjs", { source: "startup" }, { projectDir: dir });
+    assert.ok(!r.stdout.includes("private/") && !r.stdout.includes(fake.hookie()) && !r.stdout.includes(fake.github()));
+    assert.equal(r.stderr, "");
+    assert.match(r.stdout, /get_project_context/);
+    assert.doesNotMatch(r.stdout, /Local checkout/);
+  }
+});
+
+test("credential-shaped metadata cannot enter an agent prompt", () => {
+  const dir = onBranch("feature/" + fake.github());
+  const file = join(dir, ".hookie", "project.json");
+  writeFileSync(file, JSON.stringify({ project_id: "prj_test123", project_slug: fake.hookie(), workspace: fake.stripe() }));
+  const { stdout } = runHook("session-start.mjs", { source: "startup" }, { projectDir: dir });
+  for (const value of [fake.github(), fake.hookie(), fake.stripe()]) assert.ok(!stdout.includes(value));
+  assert.match(stdout, /get_project_context/);
+  assert.doesNotMatch(stdout, /start_session|get_task_context/);
+  writeFileSync(file, JSON.stringify({ project_id: fake.hookie() }));
+  assert.equal(runHook("session-start.mjs", { source: "startup" }, { projectDir: dir }).stdout, "");
+});
+
+test("code context, session saves and lessons respect existing opt-outs", () => {
+  const dir = onBranch("fix-delivery");
+  execFileSync("git", ["-C", dir, "config", "remote.origin.url", "https://github.com/acme/service.git"]);
+  const context = env => runHook("session-start.mjs", { source: "startup" }, { projectDir: dir, env }).stdout;
+  assert.doesNotMatch(context({ HOOKIE_PLUGIN_TASK_CONTEXT: "off" }), /get_code_context|checkpoint|propose_lesson|acme\/service/);
+  assert.doesNotMatch(context({ HOOKIE_PLUGIN_CAPTURE: "0" }), /extract_memories|propose_lesson/);
+  assert.doesNotMatch(context({ HOOKIE_PLUGIN_SESSIONS: "0" }), /start_session|session_checkpoint|board_session/);
 });

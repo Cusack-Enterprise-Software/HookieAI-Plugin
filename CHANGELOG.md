@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0
+
+- Recover a matching checkpoint against the receiving checkout. Use code context on a verified repository before opening a pull request. Project-visible saves require permission.
+- Review related code and decisions, check confidence and propose a verified fix for private review. Keep issue links in project handoffs.
+- Keep private session handles and raw transcript paths out of hook reminders. Request approved summaries for memory capture. The Stop hook only asks to close an existing session.
+
 ## 0.3.5
 
 - Start linked branches with compact task context. The hook and portable skills prioritize the

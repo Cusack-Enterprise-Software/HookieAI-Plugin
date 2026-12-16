@@ -7,6 +7,7 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, existsSync, lstatSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
+import { findSecrets } from "./credentials.mjs";
 
 /** Read all of stdin and parse it as JSON. Returns {} when there is nothing usable. */
 export function readInput() {
@@ -27,6 +28,7 @@ export function projectDir(input = {}) {
 }
 
 const SAFE = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/;
+const safeLabel = (value) => typeof value === "string" && SAFE.test(value) && !findSecrets(value).length;
 
 /**
  * Read .hookie/project.json. Returns null when it is missing or malformed.
@@ -39,10 +41,10 @@ export function readProject(dir) {
     if (!existsSync(p)) return null;
     const j = JSON.parse(readFileSync(p, "utf8"));
     if (!j || typeof j !== "object") return null;
-    const id = typeof j.project_id === "string" && SAFE.test(j.project_id) ? j.project_id : null;
+    const id = safeLabel(j.project_id) ? j.project_id : null;
     if (!id) return null;
-    const slug = typeof j.project_slug === "string" && SAFE.test(j.project_slug) ? j.project_slug : id;
-    const workspace = typeof j.workspace === "string" && SAFE.test(j.workspace) ? j.workspace : null;
+    const slug = safeLabel(j.project_slug) ? j.project_slug : id;
+    const workspace = safeLabel(j.workspace) ? j.workspace : null;
     const url =
       typeof j.console_url === "string" && /^https:\/\/[A-Za-z0-9.-]+(?::\d+)?(?:\/[\w\-./#%?=&~]*)?$/.test(j.console_url)
         ? j.console_url
@@ -136,16 +138,12 @@ export function disabled(name) {
 }
 
 /** Text Claude is told about a pending memory capture. */
-export function captureInstruction(project, transcriptPath) {
-  const where =
-    typeof transcriptPath === "string" && transcriptPath
-      ? ` The full transcript is at ${JSON.stringify(transcriptPath)} (JSON lines); use it if the conversation you can see has been summarised.`
-      : "";
+export function captureInstruction(project) {
   return (
-    `Call the Hookie MCP tool extract_memories with project_id ${JSON.stringify(project.project_id)}, client "claude-code" ` +
-    `and transcript set to this session's conversation as plain text, oldest first (the user's messages and your replies, ` +
-    `at most 300,000 characters; Hookie reads the last 20,000).${where} ` +
-    `Leave out anything that looks like a secret. Depending on the project's setting, Hookie saves what it finds straight away (the default) or keeps it as proposals for the user to approve in the console; tell the user which, from the response. ` +
+    `Only if capture is authorized for this verified project, call extract_memories with project_id ${JSON.stringify(project.project_id)}, client "claude-code" ` +
+    `and transcript set to a short summary of approved decisions and facts from this session. ` +
+    `Exclude credentials, session handles, raw logs, tool output, private text and data from other workspaces. ` +
+    `Report whether Hookie saved these or queued them for review. ` +
     `If the Hookie tools are not connected or the call fails, say so in one line and carry on.`
   );
 }
@@ -153,14 +151,33 @@ export function captureInstruction(project, transcriptPath) {
 /** Branches that are not one task's work. */
 export const TRUNKS = new Set(["main", "master", "trunk", "develop", "development"]);
 
+// Read only local Git metadata. A remote URL can contain credentials or
+// arbitrary input. Never forward it, expand aliases or contact the remote.
+function gitLine(dir, ...args) {
+  try {
+    const value = execFileSync("git", ["-C", dir, ...args], {
+      encoding: "utf8", timeout: 2000, maxBuffer: 8192, stdio: ["ignore", "pipe", "ignore"],
+    }).replace(/\n$/, "");
+    return /[\r\n]/.test(value) || findSecrets(value).length ? "" : value;
+  } catch {
+    return "";
+  }
+}
+
+/** A checkout hint only. The caller still verifies the project and repository. */
+export function checkoutHint(dir) {
+  const origin = gitLine(dir, "config", "--local", "--no-includes", "--get-all", "remote.origin.url");
+  const repository = /^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}?)(?:\.git)?\/?$/.exec(origin)?.[1];
+  if (!repository || /\/\.{1,2}$/.test(repository)) return "";
+  const head = gitLine(dir, "rev-parse", "--verify", "HEAD");
+  return `Local checkout suggests repository "${repository}"` +
+    (/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(head) ? `, head_sha "${head}"` : "") + ". ";
+}
+
 /** The checked-out branch, when it is a plain branch name: never a detached HEAD, never text to inject. */
 export function currentBranch(dir) {
-  try {
-    const out = execFileSync("git", ["-C", dir, "symbolic-ref", "--short", "-q", "HEAD"], { encoding: "utf8", timeout: 2000, stdio: ["ignore", "pipe", "ignore"] }).trim();
-    return /^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/.test(out) && !out.includes("..") && out !== "HEAD" ? out : null;
-  } catch {
-    return null;
-  }
+  const out = gitLine(dir, "symbolic-ref", "--short", "-q", "HEAD");
+  return /^[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/.test(out) && !out.includes("..") && out !== "HEAD" ? out : null;
 }
 
 /** The branch when it is one task's work (not a trunk), else null. */
@@ -171,8 +188,8 @@ export function workingBranch(dir) {
 
 /** What Claude is asked to do before finishing on a working branch (Hookie #767). */
 export function handoffInstruction(project, branch) {
-  return `Skip the session handoff unless you have a verified matching task with write access. ` +
-    `If you have no session for that task, call start_session with project_id ${JSON.stringify(project.project_id)} and branch ${JSON.stringify(branch)} first. ` +
-    `Call end_session with the same project_id and only the session_id start_session gave you. ` +
-    `In handoff_note give the commit or uncommitted state, what changed, tests and any failures, and what remains. Keep it brief and never include secrets.`;
+  return `Skip the session handoff unless you have a verified matching task with write access and your own authorized active session ` +
+    `for project_id ${JSON.stringify(project.project_id)} and branch ${JSON.stringify(branch)}. ` +
+    `Call end_session only for that session_id. In handoff_note give the commit or uncommitted state, what changed, ` +
+    `tests and any failures, and what remains. Leave out secrets, session handles, raw logs and private text.`;
 }

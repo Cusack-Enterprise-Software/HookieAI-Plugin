@@ -135,10 +135,10 @@ hook never blocks you. Each one can be turned off with an environment variable (
 
 | Hook | What it does | Turn off |
 |---|---|---|
-| **SessionStart** | In a linked repository, asks Claude to load compact task context on a working branch and use the project summary elsewhere. With write access, asks Claude to start a working session for the matching task. Requests pending memory capture after compaction. Prints nothing in unlinked repositories. | `HOOKIE_PLUGIN_SESSION_CONTEXT=0` disables the hook. `HOOKIE_PLUGIN_TASK_CONTEXT=0` keeps project context only. `HOOKIE_PLUGIN_SESSIONS=0` disables working sessions. |
-| **PreToolUse** (Write, Edit, MultiEdit, NotebookEdit) | When the file is under `agentic-context/`, scans the new text for credential shapes: private key blocks, AWS access key ids, GitHub, Slack, Stripe, npm and Docker Hub tokens, webhook signing secrets, Google API keys, JSON Web Tokens, Hookie API keys and claim tokens, and `password: …` assignments. If it finds one, it refuses the write and tells Claude to replace the value with `[REDACTED: what it is]`. The reason names the kind of credential, never the value. Other files are not checked. | `HOOKIE_PLUGIN_SECRET_GUARD=0` |
+| **SessionStart** | Verify the linked project. On a working branch, read compact task context or look up code guidance using a verified repository. Check matching saved progress against the current commit. Session writes and project-visible saves require permission. | `HOOKIE_PLUGIN_SESSION_CONTEXT=0` disables the hook. `HOOKIE_PLUGIN_TASK_CONTEXT=0` keeps project context only. `HOOKIE_PLUGIN_SESSIONS=0` disables working sessions. |
+| **PreToolUse** (Write, Edit, MultiEdit, NotebookEdit) | When the file is under `agentic-context/`, scans the new text for credential shapes: private key blocks, AWS access key ids, GitHub, Slack, Stripe, npm and Docker Hub tokens, webhook signing secrets, Google API keys, JSON Web Tokens, Hookie API keys, claim tokens and named private board session handles, and `password: …` assignments. If it finds one, it refuses the write and tells Claude to replace the value with `[REDACTED: what it is]`. The reason names the kind of credential, never the value. Other files are not checked. | `HOOKIE_PLUGIN_SECRET_GUARD=0` |
 | **PreCompact** | In a linked repository, adds instructions to the compaction summary to keep this session's decisions and durable facts, and leaves a "capture pending" marker for this session. | `HOOKIE_PLUGIN_CAPTURE=0` |
-| **Stop** | In a linked repository, at most once per session. If `git status` shows changes outside `agentic-context/` and `.hookie/` but none inside `agentic-context/`, Claude is asked to record the work in Hookie (a `thread_summary` memory keyed `thread:NN-slug`, which is also the hand-off note for the next agent, and its decisions), run the `/hookie:sync` steps so Hookie's files land in `agentic-context/`, and call `extract_memories` before finishing; without the Hookie tools it edits the folder directly instead; it may say the work is not worth archiving and stop. Otherwise, if a compaction left a capture pending, Claude is asked only to call `extract_memories`. It never runs when Claude is already continuing because of a Stop hook. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
+| **Stop** | Once per session, remind Claude to record authorized changes in the project and sync the archive when code changed without an archive update. Request pending capture if enabled. Hand off only an existing authorized session. | `HOOKIE_PLUGIN_STOP_CHECK=0` |
 
 ### How memory capture around compaction works
 
@@ -147,12 +147,12 @@ Claude as a request it can act on. So capture happens in two steps:
 
 1. **PreCompact** asks the summary to keep the session's decisions and facts, and writes a marker named after the
    session id in a private directory under your system's temporary folder.
-2. **SessionStart** runs right after the compaction. When it finds the marker, it asks Claude to call
-   `extract_memories` with the session's conversation (and the path of the full transcript file), then removes the
-   marker. If that did not happen, the **Stop** hook asks once at the end of the turn.
+2. **SessionStart** checks for the matching marker after compaction. It asks Claude to use
+   `extract_memories` only with permission, sending a short summary of approved facts and decisions.
+   It removes the marker. **Stop** can remind you once if a capture is still pending.
 
-Set `HOOKIE_PLUGIN_CAPTURE=0` to turn off automatic transcript capture from every hook. The Stop hook
-can still remind you to update the local archive.
+Leave out transcript paths, raw logs, secrets, private session handles and unrelated project data.
+Set `HOOKIE_PLUGIN_CAPTURE=0` to disable capture reminders. Stop can still remind you to update the local archive.
 
 `extract_memories` saves what it finds straight away by default. A project set to review under **Settings → Automatic memory capture** keeps them as proposals that wait for you to approve them in the Hookie console.
 
@@ -175,6 +175,18 @@ When a linked branch resolves to one issue, SessionStart asks Claude to read `ge
 if available. Each credential has its own review.
 Reading and ending a session leave the review pending. Acknowledge only the revision you
 reviewed. If it has changed, review the latest details first.
+
+### Recover a saved checkpoint
+
+In Hookie, open **Work → Checkpoints → View checkpoint → Copy resume prompt**. Paste it into
+your next coding client. It reads the latest checkpoint through its own connection. Confirm
+the project, task and current commit before trusting prior test results. If the project is
+missing, check **Settings → Connected agents** and the workspace assigned to that connection.
+
+With permission, the agent can save a new checkpoint in its own active session. The first
+save uses revision zero even if the previous session had several saves. After a verified fix,
+use `propose_lesson` to send a private proposal for review. Keep the tracking issue and test
+results in your project handoff.
 
 [Walk through a failed check and handoff](https://hookie.ai/guides/shared-agent-memory/).
 A missing tool or ambiguous repository leaves the existing project context available.

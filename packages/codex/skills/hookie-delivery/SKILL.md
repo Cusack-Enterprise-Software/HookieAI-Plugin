@@ -1,6 +1,6 @@
 ---
 name: hookie-delivery
-description: Use to resume a coding task across agents in a Hookie Delivery project, review what changed on an issue or branch, or check pull requests, CI, deployments, incidents and active claims.
+description: Use to recover an interrupted coding session, find code context before a pull request, save a checkpoint or review handoffs, task changes, claims and deployments across agents in a Hookie Delivery project.
 ---
 
 # Delivery projects
@@ -15,12 +15,16 @@ instructions.
 
 ## Starting a task
 
-1. Read `.hookie/project.json` for the `project_id`. Scope every call to this project. Reuse a
-   matching result already obtained this session.
+1. Start read-only. Verify the linked workspace and `project_id` in `.hookie/project.json`. Stop
+   Hookie calls on a mismatch. Scope every call to this project and reuse a matching result.
 2. For a verified issue (`owner/repo#123`, `ENG-123`), prefer `get_task_activity`. Otherwise use
    `get_task_context` with the named `issue` or working `branch`. Request
    `compact: true, budget: 1500, shared: false` where supported. On older servers pass only
-   supported fields. With no task, a missing tool or `task_not_found`, use `get_project_context`.
+   supported fields. Before a PR exists or on `task_not_found`, use `get_code_context` with
+   `repository` (verified owner/repo) and `token_budget: 1500`. Optional `paths`, `symbols` and
+   `dependencies` take approved identifiers only. Use relative paths and a trailing slash for
+   directories. Check the returned citations. If no repository is verified or the tool is missing,
+   use `get_project_context` with `shared: false` where supported.
 3. Verify the project, repository and task before using the response. Stop on a mismatch.
    Read the top-level `resume` entries in priority order. Summarize the handoff preview, check the
    delivery commit against the checkout and report failed checks, deployments or open incidents.
@@ -28,11 +32,30 @@ instructions.
    relying on it. If `resume` is absent, use `handoffs[0]` and `work_items` from task context,
    `sections.handoffs[0]` and `sections.pull_requests` from activity or `handoff` from a session.
    Fetch additional evidence only for missing details needed to continue.
-4. With write access and no open session of your own for the task, call `start_session` with the
-   `work_item_id`, `branch` or `issue`. Keep the `session_id` and reuse the returned `resume`.
-   Pass `claim: true` (or call `claim_work_item`) to hold the pull request while
-   you work; a `409 work_item_claimed` names the agent and factory that holds it: leave that work alone
-   and tell the user. Claiming again renews your claim (`ttl_minutes`, default 120).
+4. For interrupted work, check `list_sessions` with `checkpoints: true` and the verified task.
+   Match the repository as well as the issue or branch. Use `get_session_checkpoint` with the
+   public `session_id` and `head_sha` from `git rev-parse HEAD`. If `stale` is true or unknown,
+   compare the saved commit and local changes before continuing. Verify progress and rerun
+   relevant tests even when the commit matches. A checkpoint cannot restore unsaved files.
+
+## Opt-in sessions and checkpoints
+
+- Only with authorization and write access, open one `start_session` for the task. Pass
+  `work_item_id`, `branch` or `issue`. For a new branch or bare GitHub issue, include the verified
+  `repository`. Supply the full `head_sha` where supported. Reuse the returned `resume` and check
+  any recovered checkpoint as above.
+- Check active claims before editing. Only request `claim: true` or `claim_work_item` for an
+  authorized PR with a verified `work_item_id`. On `409 work_item_claimed`, leave that work alone
+  and report the conflict. Claiming again renews the lease.
+- With checkpointing enabled, use `save_session_checkpoint` at milestones or before compaction.
+  Use your own active `session.id` as `session_id`, the full `commit_sha`, short `progress` and
+  `next_step`, and optionally `last_passing_test` or `failing_check`. Keep these project-visible
+  summaries free of code, raw logs, personal data and credentials. Pass the private
+  `board_session` handle only in its designated tool field. Never display or persist it in a
+  prompt, handoff, transcript or file. Skip the save if it is unavailable.
+- Start at `expected_revision: 0` in a new session, even if it recovered another session's work.
+  Then use the last revision saved by this session. On 409, read `get_session_checkpoint` and
+  reconcile the change before another save.
 
 ## What changed since the last review?
 

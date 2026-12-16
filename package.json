@@ -1,6 +1,6 @@
 {
   "name": "hookie-claude-plugin",
-  "version": "0.3.5",
+  "version": "0.4.0",
   "description": "The Hookie plugin for Claude Code and Cowork.",
   "type": "module",
   "private": true,
