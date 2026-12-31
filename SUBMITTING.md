@@ -81,7 +81,7 @@ Steps (an OpenAI organization owner, or a member with Apps Management write; ide
    discovery and registration). No client secret.
 3. **Domain verification**: host the token the portal shows at
    `https://app.hookie.ai/.well-known/openai-apps-challenge` (plain text). After the API route ships, set the
-   `OPENAI_APPS_CHALLENGE` Worker secret on `hookie-api` to the exact portal token.
+   `OPENAI_APPS_CHALLENGE` Actions secret in Hookie-AI to the exact portal token and deploy.
 4. **Tool annotations**: every tool needs `readOnlyHint`, `destructiveHint` and `openWorldHint` with a
    justification. Hookie's server already sends the three hints; justifications for all tools are in
    `openai-tool-annotations.csv` (project files).
