@@ -9,7 +9,7 @@ part of it.
 | --- | --- | --- |
 | Claude Code, Cowork | `/plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `/plugin install hookie@hookie` | this repository's root |
 | Codex | `codex plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `codex plugin add hookie@hookie` or install **hookie** from `/plugins` | [`packages/codex`](packages/codex) |
-| OpenCode | `"plugin": ["@hookieai/opencode"]` (OpenCode 1) or `"plugins": [...]` (OpenCode 2) in `opencode.json` | [`packages/opencode`](packages/opencode) |
+| OpenCode | `opencode plugin @hookieai/opencode` (OpenCode 1, project) or `opencode plugin add @hookieai/opencode` (OpenCode 2, global) | [`packages/opencode`](packages/opencode) |
 | Antigravity | `agy plugin install ./packages/antigravity` from a clone of this repository | [`packages/antigravity`](packages/antigravity) |
 | Cursor | From a checkout, add `packages/cursor` as a local plugin or use its `mcp.json` in Cursor settings | [`packages/cursor`](packages/cursor) |
 | Factory Droid | `droid plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `droid plugin install hookie@HookieAI-Plugin`. For a renamed checkout, check `droid plugin marketplace list` | [`packages/factory`](packages/factory) |

@@ -164,13 +164,17 @@ Release notes (0.4.0): twelve skills with Hookie’s remote MCP server and OAuth
   server and the skills. OpenCode 1 (`opencode-ai` 1.x, still `latest` on npm on 2026-12-06) loads `.`
   (`index.js`, `@opencode-ai/plugin`): its `config` step adds the MCP server and one command per skill,
   because OpenCode 1 plugins cannot add skills. No runtime dependencies.
-- **There is no reviewed OpenCode marketplace.** Plugins are npm packages that people add with
-  `opencode plugin @hookieai/opencode` with OpenCode 1. To configure it manually, add `"@hookieai/opencode"`
-  to the `plugin` array in `opencode.json` for OpenCode 1 or `plugins` for OpenCode 2.
-- **Install checks.** Distribution uses OpenCode 1.19.6 in an empty project to register the packed plugin.
-  The weekly and manual checks also install the exact release from npm and compare the installed tree with GitHub.
-  The checks exercise the installed module’s configuration hook without connecting an account. A signed-in OAuth
-  check is still required for a real workspace.
+- **Install from npm.** OpenCode 1 uses `opencode plugin @hookieai/opencode` in a project.
+  OpenCode 2 uses `opencode plugin add @hookieai/opencode` for the current user's global configuration.
+  To remove it, pass the configured package specifier to `opencode plugin remove`, including its version if pinned.
+  For manual configuration, add `"@hookieai/opencode"` to the `plugin` array in `opencode.json` for OpenCode 1
+  or `plugins` for OpenCode 2.
+- **Install checks.** Distribution registers the packed plugin in OpenCode 1.19.6 and checks its configuration hook.
+  It also starts OpenCode 2.7.0 on loopback in a temporary profile and waits for the server plugin to become active.
+  It checks the path and contents of every loaded skill and verifies that a disabled Hookie MCP connection stays disabled.
+  Weekly and manual runs also install the exact npm release in both clients and compare the installed files with GitHub.
+  The OpenCode 2 check removes the registration and confirms the original settings survived.
+  Workspace OAuth still requires a separate signed-in test.
 - **Steps:**
   1. Publish: the `publish @hookieai/opencode` workflow (`.github/workflows/publish-opencode.yml`)
      publishes `packages/opencode` with npm provenance whenever a GitHub release is published, after
