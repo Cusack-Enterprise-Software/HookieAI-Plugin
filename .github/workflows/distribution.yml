@@ -38,6 +38,10 @@ jobs:
           npm run check:packages
           npm test
           out=$(node scripts/distribution.mjs "$TAG")
+          # Verify retries will compare equal to immutable, already-uploaded release assets.
+          sleep 2
+          again=$(node scripts/distribution.mjs "$TAG")
+          diff -rq "$out" "$again"
           echo "path=$out" >> "$GITHUB_OUTPUT"
           cd "$out"
           sha256sum -c SHA256SUMS

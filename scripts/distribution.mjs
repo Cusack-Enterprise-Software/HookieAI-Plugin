@@ -9,6 +9,8 @@ import { TOOLS, MCP_URL } from "./build-packages.mjs";
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
 const tag = "v" + version();
 const sha = git("rev-parse", "HEAD");
+// Git treats a subtree as a bare tree and otherwise stamps it with the current time.
+const mtime = git("show", "-s", "--format=%cI", sha);
 if (process.argv[2] && process.argv[2] !== tag) throw Error("Release tag must match " + tag);
 if (git("status", "--porcelain", "--untracked-files=normal")) throw Error("Build from a clean checkout");
 const parent = join(ROOT, "dist");
@@ -25,7 +27,7 @@ for (const tool of ["claude", ...TOOLS]) {
     ? [sha, "--", ".claude-plugin", ".mcp.json", "skills", "commands", "hooks", "scripts/manifest.mjs",
        "scripts/write-block.mjs", "README.md", "LICENSE", "NOTICE"]
     : [sha + ":packages/" + tool];
-  git("archive", "--format=zip", "--prefix=hookie/", "-o", path, ...source);
+  git("archive", "--format=zip", "--mtime=" + mtime, "--prefix=hookie/", "-o", path, ...source);
   execFileSync("unzip", ["-tq", path]);
   const entries = execFileSync("unzip", ["-Z1", path], { encoding: "utf8" }).trim().split("\n");
   if (entries.some(e => !e.startsWith("hookie/") || e.includes("../")) ||
@@ -33,6 +35,20 @@ for (const tool of ["claude", ...TOOLS]) {
     throw Error("Unexpected package layout for " + tool);
   channels[tool] = { file, source: tool === "claude" ? "." : "packages/" + tool };
 }
+const clients = {};
+for (const client of ["cline", "zed", "kilo"]) {
+  const file = client + "-mcp.json";
+  const config = read("clients/" + file);
+  const remote = (config.mcpServers ?? config.mcp ?? config.context_servers).hookie;
+  if (remote.url !== MCP_URL) throw Error("Unexpected endpoint for " + client);
+  writeFileSync(join(out, file), JSON.stringify(config, null, 2) + "\n");
+  clients[client] = file;
+}
+const skill = "hookie-handoff-" + version() + ".zip";
+git("archive", "--format=zip", "--mtime=" + mtime, "--prefix=hookie-handoff/",
+    "-o", join(out, skill), sha + ":clients/openclaw/hookie-handoff");
+execFileSync("unzip", ["-tq", join(out, skill)]);
+clients.openclaw = skill;
 const pack = JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", out],
   { cwd: join(ROOT, "packages/opencode"), encoding: "utf8" }))[0];
 for (const path of ["index.js", "server.js", "lib.js", ...SKILLS.map(s => "skills/" + s + "/SKILL.md")])
@@ -50,15 +66,26 @@ const urls = {
   "Claude plugin and connector": "https://claude.ai/directory/manage",
   "Copilot external plugin": copilot, "Cursor": "https://cursor.com/marketplace/publish",
   "OpenCode ecosystem": "https://opencode.ai/docs/ecosystem/", "Codex": "https://platform.openai.com/plugins",
-  "Google Antigravity": "https://antigravity.google/docs/build-plugins",
+  "Google Antigravity": "https://forms.gle/2EX5RFYPoJe1UgxR9",
+  "Kiro Power": "https://github.com/" + repo + "/tree/" + sha + "/packages/kiro",
+  "Client setup": "https://github.com/" + repo + "/blob/" + sha + "/llms-install.md",
+  "Cline server review": "https://github.com/cline/mcp-marketplace/issues/new?" + new URLSearchParams({
+    template: "mcp-server-submission.yml", title: "[Server Submission]: Hookie",
+    "repo-url": "https://github.com/" + repo,
+    "additional-info": "Hosted Streamable HTTP with browser OAuth at " + MCP_URL +
+      ". This public repo provides the plugin and setup instructions. The hosted service is closed source. " +
+      "https://github.com/" + repo + "/blob/" + sha + "/llms-install.md",
+  }),
   "GitHub MCP discovery": "https://github.com/mcp", "Skills discovery": "https://skills.sh/" + repo.toLowerCase(),
 };
-writeFileSync(join(out, "distribution.json"), JSON.stringify({ repo, tag, sha, server: MCP_URL, channels, fields, urls }, null, 2) + "\n");
+writeFileSync(join(out, "distribution.json"), JSON.stringify({ repo, tag, sha, server: MCP_URL, channels, clients, fields, urls }, null, 2) + "\n");
 writeFileSync(join(out, "submission.md"), [
   "# Hookie " + tag, "", "Repository https://github.com/" + repo + "/tree/" + sha, "",
   plugin.description, "", "Hosted MCP " + MCP_URL + " (OAuth). Start read-only. Verify publisher and listing status before submission.", "",
   ...Object.entries(urls).map(([name, url]) => "- [" + name + "](" + url + ")"), "",
   ...Object.entries(fields).map(([key, value]) => "- " + key + " — " + value), "",
+  "Check Cline installation in a clean profile and provide its required 400×400 logo before signing the confirmations.", "",
+  "Kiro users can import the unpacked Power. The OpenClaw skill requires a separate Hookie MCP connection.", "",
   "Droid users can add the repository directly. Check the registered name with droid plugin marketplace list.", "",
 ].join("\n"));
 writeFileSync(join(out, "SHA256SUMS"), readdirSync(out).sort().map(file =>

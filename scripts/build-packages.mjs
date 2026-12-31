@@ -3,7 +3,7 @@
 // into packages/<tool>/, which are committed so each directory can install them
 // from a tag of this repository:
 //
-//   node scripts/build-packages.mjs           -> packages/codex, packages/copilot, packages/antigravity, packages/opencode, packages/cursor, packages/factory
+//   node scripts/build-packages.mjs           -> packages/codex, packages/copilot, packages/antigravity, packages/opencode, packages/cursor, packages/factory, packages/kiro
 //   node scripts/build-packages.mjs --check   -> fails if a committed package differs from a fresh build
 //
 // Every package carries the portable skill set (scripts/portable.mjs) and Hookie's
@@ -30,7 +30,7 @@ import { fileURLToPath } from "node:url";
 import { ROOT, version as pluginVersion, walk, writeDocs, writeSkills } from "./portable.mjs";
 
 export const MCP_URL = "https://app.hookie.ai/mcp";
-export const TOOLS = ["codex", "copilot", "antigravity", "opencode", "cursor", "factory"];
+export const TOOLS = ["codex", "copilot", "antigravity", "opencode", "cursor", "factory", "kiro"];
 
 const claude = () => JSON.parse(readFileSync(join(ROOT, ".claude-plugin", "plugin.json"), "utf8"));
 const json = (v) => JSON.stringify(v, null, 2) + "\n";
@@ -78,6 +78,33 @@ function native(pkg, tool, title) {
   writeFileSync(join(dir, "plugin.json"), json(manifest));
   const hookie = tool === "cursor" ? { url: MCP_URL } : { type: "http", url: MCP_URL };
   writeFileSync(join(pkg, "mcp.json"), json({ mcpServers: { hookie } }));
+  writeSkills(pkg);
+  writeDocs(pkg, title);
+}
+
+function agentPlugin(pkg, title) {
+  const c = common();
+  writeFileSync(
+    join(pkg, "plugin.json"),
+    json({
+      $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+      name: "hookie",
+      version: c.version,
+      description: DESCRIPTION,
+      author: c.author,
+      homepage: c.homepage,
+      repository: c.repository,
+      license: c.license,
+      keywords: c.keywords,
+    }),
+  );
+  writeFileSync(
+    join(pkg, "mcp.json"),
+    json({
+      $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+      mcpServers: { hookie: { type: "streamable-http", url: MCP_URL } },
+    }),
+  );
   writeSkills(pkg);
   writeDocs(pkg, title);
 }
@@ -138,31 +165,13 @@ const builders = {
     writeDocs(pkg, "Hookie for Codex");
   },
 
-  copilot(pkg) {
-    const c = common();
-    writeFileSync(
-      join(pkg, "plugin.json"),
-      json({
-        $schema: "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
-        name: "hookie",
-        version: c.version,
-        description: DESCRIPTION,
-        author: c.author,
-        homepage: c.homepage,
-        repository: c.repository,
-        license: c.license,
-        keywords: c.keywords,
-      }),
-    );
-    writeFileSync(
-      join(pkg, "mcp.json"),
-      json({
-        $schema: "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
-        mcpServers: { hookie: { type: "streamable-http", url: MCP_URL } },
-      }),
-    );
-    writeSkills(pkg);
-    writeDocs(pkg, "Hookie for GitHub Copilot");
+  copilot(pkg) { agentPlugin(pkg, "Hookie for GitHub Copilot"); },
+
+  kiro(pkg) {
+    agentPlugin(pkg, "Hookie for Kiro");
+    const dir = join(pkg, "dev.kiro");
+    mkdirSync(dir);
+    cpSync(join(ROOT, "kiro", "INSTRUCTIONS.md"), join(dir, "INSTRUCTIONS.md"));
   },
 
   antigravity(pkg) {
