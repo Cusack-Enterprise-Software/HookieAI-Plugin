@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.0
+
+- Add native Cursor, Factory Droid and GitHub Copilot catalogs. Package twelve portable skills and the hosted OAuth connection without Claude hooks.
+- Validate client installs, public discovery and release contents in CI. Attach checksums and review material to releases and publish the verified OpenCode tarball.
+
 ## 0.4.0
 
 - Recover a matching checkpoint against the receiving checkout. Use code context on a verified repository before opening a pull request. Project-visible saves require permission.

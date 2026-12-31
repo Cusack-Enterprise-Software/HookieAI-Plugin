@@ -16,34 +16,69 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: publish-opencode
   cancel-in-progress: false
 
 jobs:
+  validate:
+    if: github.event_name == 'release' || github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/distribution.yml
+    with:
+      tag: ${{ github.event.release.tag_name || inputs.tag }}
+
+  assets:
+    needs: validate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: hookie-distribution
+          path: assets
+      - name: Attach verified artifacts without overwriting published files
+        working-directory: assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
+        run: |
+          sha256sum -c SHA256SUMS
+          gh release view "$TAG" --json assets --jq '.assets[].name' > "$RUNNER_TEMP/existing"
+          for file in *; do
+            if grep -Fxq "$file" "$RUNNER_TEMP/existing"; then
+              gh release download "$TAG" --pattern "$file" --output - | cmp - "$file"
+            else
+              gh release upload "$TAG" "$file"
+            fi
+          done
+
   publish:
+    needs: assets
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-latest
     environment: npm
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
         with:
-          ref: ${{ github.event.release.tag_name || inputs.tag }}
+          name: hookie-distribution
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
       # Trusted publishing needs npm 11.5.1 or later.
       - run: npm install -g npm@^11.5.1
-      - run: npm test
+      - run: sha256sum -c SHA256SUMS
       - name: Check the package matches the tag
         id: check
-        working-directory: packages/opencode
         run: |
-          version=$(node -p "require('./package.json').version")
+          version=$(tar -xOf hookieai-opencode-*.tgz package/package.json | jq -er .version)
           if [ "v$version" != "$TAG" ]; then
             echo "::error::packages/opencode is $version but the tag is $TAG"
             exit 1
@@ -54,13 +89,12 @@ jobs:
           fi
       - name: Publish
         if: steps.check.outputs.skip != 'true'
-        working-directory: packages/opencode
-        run: npm publish --access public --provenance
+        run: npm publish ./hookieai-opencode-*.tgz --ignore-scripts --access public --provenance
       - name: Confirm
         if: steps.check.outputs.skip != 'true'
         run: |
           for i in $(seq 1 30); do
-            v=$(npm view @hookieai/opencode version 2>/dev/null || true)
+            v=$(npm view "@hookieai/opencode@${TAG#v}" version 2>/dev/null || true)
             [ "v$v" = "$TAG" ] && { echo "npm now serves @hookieai/opencode@$v"; exit 0; }
             sleep 10
           done

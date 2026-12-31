@@ -3,7 +3,7 @@
 // into packages/<tool>/, which are committed so each directory can install them
 // from a tag of this repository:
 //
-//   node scripts/build-packages.mjs           -> packages/codex, packages/copilot, packages/antigravity, packages/opencode
+//   node scripts/build-packages.mjs           -> packages/codex, packages/copilot, packages/antigravity, packages/opencode, packages/cursor, packages/factory
 //   node scripts/build-packages.mjs --check   -> fails if a committed package differs from a fresh build
 //
 // Every package carries the portable skill set (scripts/portable.mjs) and Hookie's
@@ -30,7 +30,7 @@ import { fileURLToPath } from "node:url";
 import { ROOT, version as pluginVersion, walk, writeDocs, writeSkills } from "./portable.mjs";
 
 export const MCP_URL = "https://app.hookie.ai/mcp";
-export const TOOLS = ["codex", "copilot", "antigravity", "opencode"];
+export const TOOLS = ["codex", "copilot", "antigravity", "opencode", "cursor", "factory"];
 
 const claude = () => JSON.parse(readFileSync(join(ROOT, ".claude-plugin", "plugin.json"), "utf8"));
 const json = (v) => JSON.stringify(v, null, 2) + "\n";
@@ -63,7 +63,29 @@ export function buildCodexPackage(pkg) {
   builders.codex(pkg);
 }
 
+// Native packages keep Claude hooks out of clients with different lifecycle and consent models.
+function native(pkg, tool, title) {
+  const dir = join(pkg, `.${tool}-plugin`);
+  mkdirSync(dir);
+  const manifest = { name: "hookie", description: DESCRIPTION, ...common() };
+  if (tool === "cursor") {
+    manifest.displayName = "Hookie";
+    manifest.logo = "assets/logo.png";
+    manifest.mcpServers = "mcp.json";
+    mkdirSync(join(pkg, "assets"));
+    cpSync(join(ROOT, ".claude-plugin", "icon.png"), join(pkg, manifest.logo));
+  }
+  writeFileSync(join(dir, "plugin.json"), json(manifest));
+  const hookie = tool === "cursor" ? { url: MCP_URL } : { type: "http", url: MCP_URL };
+  writeFileSync(join(pkg, "mcp.json"), json({ mcpServers: { hookie } }));
+  writeSkills(pkg);
+  writeDocs(pkg, title);
+}
+
 const builders = {
+  cursor(pkg) { native(pkg, "cursor", "Hookie for Cursor"); },
+  factory(pkg) { native(pkg, "factory", "Hookie for Factory Droid"); },
+
   codex(pkg) {
     const c = common();
     const listing = JSON.parse(readFileSync(join(ROOT, "codex", "plugin.json"), "utf8").replace("{{VERSION}}", c.version));
