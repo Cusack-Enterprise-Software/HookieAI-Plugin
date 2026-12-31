@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { verifyPack } from "./verify-opencode.mjs";
 import { ROOT, SKILLS, version } from "./portable.mjs";
 import { TOOLS, MCP_URL } from "./build-packages.mjs";
 
@@ -60,11 +61,11 @@ git("archive", "--format=zip", "--mtime=" + mtime, "--prefix=hookie-handoff/",
     "-o", join(out, skill), sha + ":clients/openclaw/hookie-handoff");
 execFileSync("unzip", ["-tq", join(out, skill)]);
 clients.openclaw = skill;
-const pack = JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", out],
-  { cwd: join(ROOT, "packages/opencode"), encoding: "utf8" }))[0];
-for (const path of ["index.js", "server.js", "lib.js", ...SKILLS.map(s => "skills/" + s + "/SKILL.md")])
-  if (!pack.files.some(f => f.path === path)) throw Error("npm pack omitted " + path);
-channels.opencode.npm = pack.filename;
+const directory = join(ROOT, "packages/opencode");
+const report = JSON.parse(execFileSync("npm", ["pack", "--json", "--ignore-scripts", "--pack-destination", out],
+  { cwd: directory, encoding: "utf8" }));
+const files = git("ls-tree", "-rz", "--name-only", sha + ":packages/opencode").split("\0").filter(Boolean);
+channels.opencode.npm = verifyPack(tag, report, files);
 const fields = {
   "plugin-name": plugin.name, "short-description": plugin.description, "github-repository": repo,
   "plugin-path": channels.copilot.source, "immutable-ref": tag, "immutable-sha": sha, version: version(),

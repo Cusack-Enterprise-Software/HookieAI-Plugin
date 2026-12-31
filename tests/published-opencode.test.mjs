@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { verifyOpenCode } from "../scripts/verify-opencode.mjs";
+import { verifyOpenCode, verifyPack } from "../scripts/verify-opencode.mjs";
 
 const pkg = "@hookieai/opencode";
 const registry = "https://registry.npmjs.org/" + pkg;
@@ -75,5 +75,25 @@ test("bad tags, forbidden registry replies and oversized metadata cannot trigger
     const { calls, verify } = fixture([response]);
     await assert.rejects(verify());
     assert.equal(calls.length, 1);
+  }
+});
+
+test("npm 11 and npm 12 pack reports identify one exact package including setup templates", () => {
+  const paths = ["skills/hookie-setup/templates/managed-block.md", "index.js", "package.json"];
+  const filename = "hookieai-opencode-1.2.3.tgz";
+  const files = paths.map(path => ({ path })).reverse();
+  const pack = { name: pkg, version: "1.2.3", filename, files };
+  const check = report => verifyPack("v1.2.3", report, paths);
+  assert.equal(check([pack]), filename);
+  assert.equal(check({ [pkg]: pack }), filename);
+  for (const invalid of [[], [pack, pack], {}, { other: pack }, { [pkg]: pack, other: pack }])
+    assert.throws(() => check(invalid));
+  for (const patch of [
+    { name: "wrong" }, { version: "2.0.0" }, { filename: "../" + filename },
+    { files: files.slice(0, 2) }, { files: [...files, files[0]] }, { files: [...files, { path: "extra" }] },
+  ]) {
+    const wrong = { ...pack, ...patch };
+    assert.throws(() => check([wrong]));
+    assert.throws(() => check({ [pkg]: wrong }));
   }
 });

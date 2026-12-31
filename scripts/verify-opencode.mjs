@@ -36,6 +36,19 @@ function versionOf(tag) {
   return tag.slice(1);
 }
 
+export function verifyPack(tag, report, files) {
+  const version = versionOf(tag);
+  if (!Array.isArray(report)) assert.deepEqual(Object.keys(report), [name], "Unexpected npm pack keys");
+  const packages = Object.values(report);
+  assert.equal(packages.length, 1, "Expected a single npm pack result");
+  const [pack] = packages;
+  assert.equal(pack.name, name);
+  assert.equal(pack.version, version);
+  assert.equal(pack.filename, "hookieai-opencode-" + version + ".tgz");
+  assert.deepEqual(pack.files.map(file => file.path).sort(), [...files].sort(), "npm pack file list differs from the generated package");
+  return pack.filename;
+}
+
 export async function verifyOpenCode(tag, bytes, { request = fetch, attempts = 15, pause = delay } = {}) {
   const version = versionOf(tag);
   const expected = "sha512-" + createHash("sha512").update(bytes).digest("base64");
