@@ -189,7 +189,12 @@ test("codex: portable manifest with the OpenAI listing, and MCP with OAuth dynam
   assert.deepEqual(mcp.mcpServers.hookie, {
     type: "streamable-http",
     url: MCP_URL,
-    extensions: { "com.openai": { auth: { type: "oauth", client: { mode: "dcr" } } } },
+    extensions: { "com.openai": { auth: {
+      type: "oauth", client: { mode: "dcr" },
+      authorizationUrl: "https://good-bean-77.authkit.app/oauth2/authorize",
+      tokenUrl: "https://good-bean-77.authkit.app/oauth2/token",
+      registrationUrl: "https://good-bean-77.authkit.app/oauth2/register",
+    } } },
   });
   assert.doesNotMatch(JSON.stringify(mcp), /clientId|secret/i);
 });

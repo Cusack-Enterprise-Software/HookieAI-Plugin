@@ -59,6 +59,10 @@ const common = () => {
   };
 };
 
+export function buildCodexPackage(pkg) {
+  builders.codex(pkg);
+}
+
 const builders = {
   codex(pkg) {
     const c = common();
@@ -81,6 +85,7 @@ const builders = {
         extensions: { "com.openai": { interface: listing.interface } },
       }),
     );
+    const oauth = "https://good-bean-77.authkit.app/oauth2";
     // OAuth with dynamic client registration: Codex registers itself with Hookie's
     // authorization server and the user signs in with their own account. No client id,
     // no secret.
@@ -92,7 +97,17 @@ const builders = {
           hookie: {
             type: "streamable-http",
             url: MCP_URL,
-            extensions: { "com.openai": { auth: { type: "oauth", client: { mode: "dcr" } } } },
+            extensions: {
+              "com.openai": {
+                auth: {
+                  type: "oauth",
+                  client: { mode: "dcr" },
+                  authorizationUrl: oauth + "/authorize",
+                  tokenUrl: oauth + "/token",
+                  registrationUrl: oauth + "/register",
+                },
+              },
+            },
           },
         },
       }),
