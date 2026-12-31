@@ -78,6 +78,8 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/clients" --no-fund --no-audit @anthropic-ai/claude-code@2.1.358 @github/copilot@1.0.129 @factory/cli@1.44.1 skills@1.13.1
           echo "$RUNNER_TEMP/clients/node_modules/.bin" >> "$GITHUB_PATH"
       - run: bash scripts/check-clients.sh
+      - name: Install, toggle and remove the marketplace plugin with Claude Code
+        run: node scripts/check-claude.mjs
       - name: Install the packed plugin in an empty OpenCode project
         run: |
           npm install --prefix "$RUNNER_TEMP/opencode-client" --ignore-scripts --no-fund --no-audit opencode-linux-x64@1.19.6
