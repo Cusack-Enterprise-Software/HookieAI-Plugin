@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import { verifyAsset } from "./release-asset.mjs";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -23,11 +23,7 @@ function filename(tag) {
 }
 
 export function checkArchive(tag, sums, bytes) {
-  const file = filename(tag);
-  const matches = sums.split(/\r?\n/).filter(line => line.endsWith("  " + file));
-  assert.deepEqual(matches, [createHash("sha256").update(bytes).digest("hex") + "  " + file],
-    "Expected one matching Antigravity checksum");
-  return file;
+  return verifyAsset(filename(tag), sums, bytes);
 }
 
 function validate(dir, publishedTag) {
