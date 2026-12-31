@@ -28,6 +28,7 @@ jobs:
         with:
           node-version: 24
       - name: Build and check release contents
+        id: build
         env:
           TAG: ${{ inputs.tag }}
         run: |
@@ -37,13 +38,14 @@ jobs:
           npm run check:packages
           npm test
           out=$(node scripts/distribution.mjs "$TAG")
+          echo "path=$out" >> "$GITHUB_OUTPUT"
           cd "$out"
           sha256sum -c SHA256SUMS
           cat submission.md >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: hookie-distribution
-          path: dist/release-*/*
+          path: ${{ steps.build.outputs.path }}/
           if-no-files-found: error
           retention-days: 14
   clients:
