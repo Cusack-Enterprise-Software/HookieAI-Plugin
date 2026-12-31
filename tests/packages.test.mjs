@@ -234,3 +234,24 @@ test("every portable handoff preserves the review boundary", () => {
     assert.match(delivery, /409.*read again/);
   }
 });
+
+for (const [tool, directory] of [["factory", ".factory-plugin"], ["cursor", ".cursor-plugin"], ["copilot", ".github/plugin"]]) {
+  test(tool + ": native marketplace resolves to the portable plugin and hosted server", () => {
+    const market = JSON.parse(readFileSync(join(ROOT, directory, "marketplace.json"), "utf8"));
+    assert.equal(market.name, "hookie");
+    assert.deepEqual(market.plugins, [{ name: "hookie", source: "./packages/" + tool, description: DESCRIPTION }]);
+    if (tool === "copilot") return;
+    const plugin = read(tool, directory + "/plugin.json");
+    assert.equal(plugin.name, "hookie");
+    assert.equal(plugin.version, claude.version);
+    assert.equal(plugin.description, DESCRIPTION);
+    assert.equal(plugin.license, claude.license);
+    if (tool === "cursor") {
+      assert.equal(plugin.logo, "assets/logo.png");
+      assert.ok(existsSync(P(tool, plugin.logo)));
+      assert.equal(plugin.mcpServers, "mcp.json");
+    }
+    const server = tool === "cursor" ? { url: MCP_URL } : { type: "http", url: MCP_URL };
+    assert.deepEqual(read(tool, "mcp.json"), { mcpServers: { hookie: server } });
+  });
+}

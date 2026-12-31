@@ -1,4 +1,4 @@
-# Hookie plugins for Claude Code, Codex, OpenCode, Antigravity and GitHub Copilot
+# Hookie plugins for Claude Code, Codex, OpenCode, Cursor, Factory Droid, Antigravity and GitHub Copilot
 
 [Hookie](https://hookie.ai) is the agent brain for your projects: memory, decisions and documents every
 agent shares, plus forms, webhooks and durable workflows. These plugins connect an agent tool to Hookie's
@@ -11,7 +11,9 @@ part of it.
 | Codex | `codex plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then install **hookie** from `/plugins` | [`packages/codex`](packages/codex) |
 | OpenCode | `"plugin": ["@hookieai/opencode"]` (OpenCode 1) or `"plugins": [...]` (OpenCode 2) in `opencode.json` | [`packages/opencode`](packages/opencode) |
 | Antigravity | `agy plugin install ./packages/antigravity` from a clone of this repository | [`packages/antigravity`](packages/antigravity) |
-| GitHub Copilot | `copilot plugin install Cusack-Enterprise-Software/HookieAI-Plugin:packages/copilot` | [`packages/copilot`](packages/copilot) |
+| Cursor | From a checkout, add `packages/cursor` as a local plugin or use its `mcp.json` in Cursor settings | [`packages/cursor`](packages/cursor) |
+| Factory Droid | `droid plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `droid plugin marketplace list` and `droid plugin install hookie@<registered-name>` | [`packages/factory`](packages/factory) |
+| GitHub Copilot | `copilot plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `copilot plugin install hookie@hookie` | [`packages/copilot`](packages/copilot) |
 
 Every package carries the same skills (below) and registers Hookie's MCP server. The Claude plugin also
 has slash commands and lifecycle scripts: with it installed, Claude:

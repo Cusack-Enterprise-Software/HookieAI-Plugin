@@ -11,7 +11,9 @@ adds skills for working with all of it.
 | Codex | `codex plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then install **hookie** from `/plugins` |
 | OpenCode | add `"@hookieai/opencode"` to `plugin` (OpenCode 1) or `plugins` (OpenCode 2) in `opencode.json` |
 | Antigravity | `agy plugin install ./packages/antigravity` from a clone of the repository |
-| GitHub Copilot | `copilot plugin install Cusack-Enterprise-Software/HookieAI-Plugin:packages/copilot` |
+| Cursor | From a checkout, add `packages/cursor` as a local plugin or use its `mcp.json` in Cursor settings |
+| Factory Droid | `droid plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `droid plugin marketplace list` and `droid plugin install hookie@<registered-name>` |
+| GitHub Copilot | `copilot plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `copilot plugin install hookie@hookie` |
 | Claude | `/plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `/plugin install hookie@hookie` |
 
 The first Hookie call opens Hookie's sign-in in your browser. Full steps for each tool:

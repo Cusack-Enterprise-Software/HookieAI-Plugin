@@ -1,0 +1,19 @@
+name: agentic-context
+
+# Checks that agentic-context/ stays well formed: every thread folder has a
+# summary.md, README.md indexes every folder, and nothing looks like a credential.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+      - run: node .github/scripts/check-agentic-context.mjs
