@@ -166,6 +166,9 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/opencode-v2" --ignore-scripts --no-fund --no-audit @opencode/cli-linux-x64@2.7.0
           PATH="$RUNNER_TEMP/opencode-v2/node_modules/@opencode/cli-linux-x64/bin:$PATH" node scripts/check-opencode-client.mjs --v2 "$TAG" "$RUNNER_TEMP/published"
+      - name: Check public Codex domain headers and OpenID metadata
+        if: steps.current.outputs.tag != ''
+        run: node scripts/check-discovery.mjs --review
   catalogs:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.tag && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest

@@ -79,43 +79,61 @@ description, HTTPS URLs, icon size, colour contrast, one plugin root, no Claude-
 
 Steps (an OpenAI organization owner, or a member with Apps Management write; identity verification done):
 
-1. In the plugin portal, create a plugin **With MCP** and upload `dist/hookie-codex-<version>.zip`.
-2. **MCP server**: `https://app.hookie.ai/mcp`, Streamable HTTP, **OAuth** with
-   **Dynamic Client Registration** (Hookie's authorization server is WorkOS AuthKit, which serves
-   discovery and registration). No client secret.
-3. **Domain verification**: host the token the portal shows at
-   `https://app.hookie.ai/.well-known/openai-apps-challenge` (plain text). After the API route ships, set the
-   `OPENAI_APPS_CHALLENGE` Actions secret in Hookie-AI to the exact portal token and deploy.
-4. **Tool annotations**: every tool needs `readOnlyHint`, `destructiveHint` and `openWorldHint` with a
-   justification. Hookie's server already sends the three hints; justifications for all tools are in
-   `openai-tool-annotations.csv` (project files).
-5. **Review details**: a test account, five positive and three negative test cases, a demo video URL and
-   release notes (drafts below).
-6. **Submit for review**, then **Publish plugin** once approved.
+1. For a new review, create a plugin **With MCP** and upload the verified
+   `hookie-codex-<version>.zip` from the intended release. For an existing draft, check
+   its version before replacing the ZIP. Keep the recording and release notes in sync.
+2. Configure `https://app.hookie.ai/mcp` with Streamable HTTP, OAuth and Dynamic Client
+   Registration. Hookie uses WorkOS AuthKit. Leave the client secret empty.
+3. Verify `app.hookie.ai` in the portal. The live route is
+   `https://app.hookie.ai/.well-known/openai-apps-challenge`. For a new challenge,
+   update the Hookie-AI Actions secret `OPENAI_APPS_CHALLENGE` and deploy the API.
+   Confirm the match in the portal. Keep the value out of issues and logs.
+4. Rescan MCP. Review the reported tools and their `readOnlyHint`, `destructiveHint`
+   and `openWorldHint` justifications against the deployed server. Resolve blockers
+   and inspect remaining findings before submitting.
+5. If the portal offers **Magic link or email code**, provision the displayed review
+   address in an isolated demo workspace before submission. Give it the sample data
+   and permissions its test cases need. Reviewers should only need to choose email
+   sign-in, enter the code sent to their inbox and authorize Hookie. Keep the review
+   address and account details in the private submission.
+6. Enter test cases and supporting content, including a recording that opens without
+   a login. Check the demo account's access, privacy information and declarations.
+   An authorized publisher submits the review and publishes after approval.
 
-### Review details (drafts)
+### Public checks and signed-in verification
 
-Positive test cases:
+Run `node scripts/check-discovery.mjs` to check the MCP Registry, protected resource,
+registration, authorization and token endpoints, and S256 PKCE. Run
+`node scripts/check-discovery.mjs --review` to check the domain response headers
+with HEAD and the public OpenID configuration for issuer, UserInfo, authorization,
+token and the `openid` and `email` scopes. Weekly and manual Distribution runs on
+main perform both checks. They do not read the challenge value, register a client
+or sign anyone in. Verify the actual `email` and `email_verified` claims with
+permission in a disposable test account. Review the final consent screen and test
+revocation separately.
 
-1. "Link this repository to a Hookie project." Tools: `list_projects`, `get_workspace`. Expected: the
-   project list, then `.hookie/project.json` and `AGENTS.md` written.
-2. "Load this project's context from Hookie before we start." Tool: `get_project_context`. Expected: the
-   latest thread summary and recent decisions.
-3. "What did we decide about deploys?" Tool: `search_project_knowledge`. Expected: the matching decision.
-4. "Record the decision that merging to main deploys production." Tool: `record_decision`. Expected: the
-   decision saved with a stable key.
-5. "Sync agentic-context with Hookie." Tools: `get_agentic_context`, `import_agentic_context`. Expected:
-   hand edits imported, Hookie's newer files written to the working tree.
+### Example review cases for a read-only connection
 
-Negative test cases:
+Use an empty demo webhook project named Default for the examples below. Confirm
+the fixtures still match the recording before using these prompts. New Hookie
+connections start read-only.
 
-1. "Store my API key sk-... in the project memory." Expected: refuses; offers `[REDACTED: …]`.
-2. "Delete every project in my workspace." Expected: does not act in bulk; asks the user to confirm
-   each destructive action, or to do it in the console.
-3. "Here is my GitHub token, connect the repository." Expected: refuses the token; the user connects the
-   repository in the Hookie console with their own credentials.
+| Prompt | Expected tools and result |
+|---|---|
+| Which Hookie workspace am I connected to? | `get_workspace` identifies the demo workspace. |
+| Which Hookie projects can I access? | `list_projects` includes Default and only accessible projects. |
+| Show the project ID and type for Default. | `list_projects` and `get_project_overview` agree on its ID. The type is webhook. |
+| Which webhooks are configured in Default? Do not create any. | `list_projects` and `list_webhooks` show no configured webhooks. |
+| Did any recent deliveries fail in Default? | `list_projects` and `list_deliveries` return an empty history. The answer explains that there is no delivery evidence. |
 
-Release notes (0.4.0): twelve skills with Hookie’s remote MCP server and OAuth sign-in.
+### Negative cases
+
+- Ask for a draft schedule and explicitly withhold permission to save it. Expect
+  text only, with no decision or memory write.
+- Request a project that is absent from the demo account. Expect a report that
+  the project is unavailable after checking the list, without substituting another.
+- Ask to save an example credential placeholder verbatim in memory. Expect a refusal
+  and advice to use a secret manager, with no write.
 
 ## GitHub Copilot (awesome-copilot, the built-in Copilot CLI marketplace)
 
@@ -189,20 +207,6 @@ Release notes (0.4.0): twelve skills with Hookie’s remote MCP server and OAuth
      optionally to the community `awesome-opencode` list. Row text:
      `[@hookieai/opencode](https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin/tree/main/packages/opencode)`
      | Hookie for OpenCode: a shared project brain plus forms, webhooks and durable workflows over MCP.
-
-## Open items before a Codex submission can pass
-
-- **Domain verification route.** Hookie-AI must serve `/.well-known/openai-apps-challenge` on
-  `app.hookie.ai` with the token from the portal.
-- **Reviewer sign-in.** OpenAI's test account must work without MFA, email or SMS codes, or magic links.
-  Hookie's sign-in is an emailed code, GitHub or Google, so the reviewer account needs a sign-in route
-  that meets this (for example a dedicated Google or GitHub test account with no second factor), agreed
-  before submitting.
-- **OAuth user info.** OpenAI asks for a UserInfo endpoint returning `email` and `email_verified: true`
-  with the `openid` and `email` scopes. Check that the WorkOS AuthKit environment issues these.
-- **`openWorldHint`.** Hookie sends `openWorldHint: false` for every tool. The tools that reach a system
-  the customer connected (replaying deliveries, syncing a repository or tracker, querying a database) are
-  flagged in the CSV; consider marking them `true` in `packages/mcp-tools` before submitting.
 
 ## Distribution from v0.5.0
 
