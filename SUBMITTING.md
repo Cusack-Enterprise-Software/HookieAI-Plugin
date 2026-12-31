@@ -258,6 +258,16 @@ confirmations for the publisher. Attach the 400×400 cline-logo.png built
 from the plugin icon with ImageMagick by the release job. Only confirm the test
 after Cline has successfully followed this guide with an authorized test account.
 
+Distribution checks the rebuilt OpenClaw ZIP and Kilo settings in temporary
+profiles. Manual runs on main and the weekly schedule repeat the checks on
+the latest GitHub release. OpenClaw 2026.12.25 installs the skill locally
+and checks its text, eligibility and visibility. Kilo CLI 7.11.3 resolves
+the remote MCP entry alongside an unrelated disabled server and checks
+the configuration after removal. To repeat on Linux x64 with Node 24.24+
+and npm, run `bash scripts/check-additional.sh /path/to/bundle` and append
+the matching vX.Y.Z tag for a published bundle. These checks do not connect
+to a Gateway, authorize Hookie or publish to ClawHub.
+
 Use the Antigravity partner intake linked in submission.md after running
 `agy plugin validate --strict ./packages/antigravity`. The release checks
 cover manifest structure and assets. A vendor review or real OAuth session

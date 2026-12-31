@@ -38,7 +38,9 @@ See [Zed remote servers](https://zed.dev/docs/ai/mcp).
 
 Merge [kilo-mcp.json](clients/kilo-mcp.json) under `mcp` in the selected
 Kilo configuration. Global settings live in `~/.config/kilo/kilo.jsonc`.
-Use the [MCP panel](https://kilo.ai/docs/features/mcp/using-mcp-in-kilo-code)
+Kilo CLI 7.11.3 reads this file. Run `kilo debug config --pure` locally to
+check the resolved Hookie entry. Keep the output private because it may
+include other settings. Use the [MCP panel](https://kilo.ai/docs/features/mcp/using-mcp-in-kilo-code)
 to sign in.
 
 ## Windsurf Cascade, Devin CLI and JetBrains Junie
@@ -68,7 +70,17 @@ The config checks in CI do not test interactive authorization.
 ## OpenClaw
 
 Import the [hookie-handoff skill](clients/openclaw/hookie-handoff/SKILL.md)
-or its ZIP from the GitHub release. The skill contains instructions only.
+or download and unpack its ZIP from the GitHub release. From the directory
+containing the extracted folder, install it into your selected workspace.
+
+```sh
+openclaw skills install ./hookie-handoff
+openclaw skills info hookie-handoff --json
+```
+
+OpenClaw 2026.12.25 should report the skill as eligible and visible in that
+workspace. If an active Gateway could not refresh, restart it before use.
+The skill contains instructions only.
 Connect Hookie separately in a host that provides remote MCP with OAuth.
 See the [OpenClaw skills guide](https://docs.openclaw.ai/tools/skills).
 
