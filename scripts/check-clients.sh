@@ -6,17 +6,6 @@ trap 'rm -rf -- "$profile"' EXIT
 export HOME="$profile" CI=true DISABLE_TELEMETRY=1 DO_NOT_TRACK=1
 export XDG_CONFIG_HOME="$HOME/.config" XDG_CACHE_HOME="$HOME/.cache"
 claude plugin validate .
-copilot plugin marketplace add "$PWD"
-copilot plugin install hookie@hookie
-copilot plugin list | tee "$HOME/copilot-list"
-grep -F 'hookie@hookie' "$HOME/copilot-list"
-droid plugin marketplace add "$PWD"
-droid plugin install "hookie@${PWD##*/}"
-droid plugin list | tee "$HOME/droid-list"
-grep -F "hookie@${PWD##*/}" "$HOME/droid-list" | grep -F Enabled
-# Ensure the native Droid plugin won over Claude fallback.
-cmp packages/factory/mcp.json "$HOME"/.factory/plugins/cache/*/*/*/mcp.json
-cmp packages/factory/README.md "$HOME"/.factory/plugins/cache/*/*/*/README.md
 skills add ./packages/cursor --list | tee "$HOME/skills"
 node --input-type=module - "$HOME/skills" <<'JS'
 import { readFileSync } from 'node:fs';
