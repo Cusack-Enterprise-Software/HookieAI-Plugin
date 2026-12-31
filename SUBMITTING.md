@@ -159,7 +159,12 @@ Release notes (0.4.0): twelve skills with Hookie’s remote MCP server and OAuth
   (`index.js`, `@opencode-ai/plugin`): its `config` step adds the MCP server and one command per skill,
   because OpenCode 1 plugins cannot add skills. No runtime dependencies.
 - **There is no reviewed OpenCode marketplace.** Plugins are npm packages that people add with
-  `opencode plugin add @hookieai/opencode` (or list in the `plugins` array of `opencode.json`).
+  `opencode plugin @hookieai/opencode` with OpenCode 1. To configure it manually, add `"@hookieai/opencode"`
+  to the `plugin` array in `opencode.json` for OpenCode 1 or `plugins` for OpenCode 2.
+- **Install checks.** Distribution uses OpenCode 1.19.6 in an empty project to register the packed plugin.
+  The weekly and manual checks also install the exact release from npm and compare the installed tree with GitHub.
+  The checks exercise the installed module’s configuration hook without connecting an account. A signed-in OAuth
+  check is still required for a real workspace.
 - **Steps:**
   1. Publish: the `publish @hookieai/opencode` workflow (`.github/workflows/publish-opencode.yml`)
      publishes `packages/opencode` with npm provenance whenever a GitHub release is published, after

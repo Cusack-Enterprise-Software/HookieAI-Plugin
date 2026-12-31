@@ -78,6 +78,10 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/clients" --no-fund --no-audit @anthropic-ai/claude-code@2.1.358 @github/copilot@1.0.129 @factory/cli@1.44.1 skills@1.13.1
           echo "$RUNNER_TEMP/clients/node_modules/.bin" >> "$GITHUB_PATH"
       - run: bash scripts/check-clients.sh
+      - name: Install the packed plugin in an empty OpenCode project
+        run: |
+          npm install --prefix "$RUNNER_TEMP/opencode-client" --ignore-scripts --no-fund --no-audit opencode-linux-x64@1.19.6
+          PATH="$RUNNER_TEMP/opencode-client/node_modules/opencode-linux-x64/bin:$PATH" node scripts/check-opencode-client.mjs
       - name: Install pinned Codex CLI without lifecycle scripts
         run: |
           npm install --prefix "$RUNNER_TEMP/codex-client" --ignore-scripts --no-fund --no-audit @openai/codex@0.180.0
@@ -116,7 +120,10 @@ jobs:
         if: steps.current.outputs.tag != ''
         env:
           TAG: ${{ steps.current.outputs.tag }}
-        run: node scripts/verify-opencode.mjs "$TAG" "$RUNNER_TEMP/published"
+        run: |
+          node scripts/verify-opencode.mjs "$TAG" "$RUNNER_TEMP/published"
+          npm install --prefix "$RUNNER_TEMP/opencode-client" --ignore-scripts --no-fund --no-audit opencode-linux-x64@1.19.6
+          PATH="$RUNNER_TEMP/opencode-client/node_modules/opencode-linux-x64/bin:$PATH" node scripts/check-opencode-client.mjs "$TAG" "$RUNNER_TEMP/published"
   catalogs:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.tag && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
