@@ -14,15 +14,15 @@ function files(dir, prefix = "") {
   return readdirSync(dir, { withFileTypes: true }).flatMap(entry => {
     const name = prefix + entry.name;
     if (entry.isDirectory()) return files(join(dir, entry.name), name + "/");
-    assert(entry.isFile(), "Unexpected link or special file in the Codex package");
+    assert(entry.isFile(), "Unexpected link or special file in the source package");
     return [name];
   }).sort();
 }
 
 export function comparePackage(source, cache) {
   const expected = files(source);
-  assert(expected.length > 0, "Empty Codex package");
-  assert.deepEqual(files(cache), expected, "Installed file list differs from the Codex package");
+  assert(expected.length > 0, "Empty source package");
+  assert.deepEqual(files(cache), expected, "Installed file list differs from the source package");
   for (const name of expected) {
     assert(readFileSync(join(source, name)).equals(readFileSync(join(cache, name))), "Installed bytes differ for " + name);
   }

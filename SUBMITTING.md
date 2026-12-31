@@ -33,6 +33,10 @@ The plugin is at the repository root (`.claude-plugin/plugin.json`).
 Already done and checked:
 
 - `claude plugin validate .` passes, including its directory checks ("found nothing to report").
+- Distribution runs `node scripts/check-claude.mjs` with Claude Code 2.1.358 in a temporary user profile.
+  It installs the checkout from the local marketplace, checks the enabled version and hosted MCP server,
+  compares installed skills, commands, hooks, templates and plugin metadata, then disables, enables and
+  uninstalls the plugin. Signed-in OAuth and Cowork checks remain separate.
 - README (well over 40 words) and `LICENSE` (Apache-2.0) are in the plugin folder.
 - Name `hookie`: lowercase, our own product name. `version` is set; raise it with every release.
 - No package launchers (`npx`, `uvx`), no lockfile, no `userConfig`, no credential anywhere.
