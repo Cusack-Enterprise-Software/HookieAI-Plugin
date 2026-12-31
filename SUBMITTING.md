@@ -207,13 +207,15 @@ Release notes (0.4.0): twelve skills with Hookie’s remote MCP server and OAuth
 ## Distribution from v0.5.0
 
 Update package.json and .claude-plugin/plugin.json together, run `npm run build:packages` and commit the generated output.
-On a clean checkout run `npm test` and `node scripts/distribution.mjs`. The printed directory contains the plugin ZIPs, the npm tarball, SHA256SUMS, distribution.json and submission.md. Each ZIP has one hookie/ root. Use the Codex ZIP for new OpenAI reviews. Leave an existing review on its submitted version.
+On a clean checkout run `npm test` and `node scripts/distribution.mjs`. The printed directory contains the plugin ZIPs, the npm tarball, SHA256SUMS, distribution.json and submission.md. Plugin ZIPs have one `hookie/` root. The standalone OpenClaw ZIP uses `hookie-handoff/`. Use the Codex ZIP for new OpenAI reviews. Leave an existing review on its submitted version.
 
 PRs validate installed local packages in temporary profiles. Main and weekly runs also check the official MCP record and protected-resource, DCR and PKCE metadata. A passing install does not verify a signed-in session. Test OAuth, read-only access and revocation on a disposable workspace before claiming full client support.
 
 Publish a GitHub release from a reviewed main commit with its exact vX.Y.Z tag. The existing publish-opencode.yml trusted publisher validates that tag, attaches the tested artifacts and publishes the same tarball via npm OIDC. Retry from main with the release tag after a failure. Existing asset bytes must match. No publisher tokens belong in the repository.
 
 After publishing or skipping an existing version, a separate read-only job downloads the public npm tarball and compares its bytes and SHA-512 integrity with the release artifact. It checks that npm reports SLSA v1 provenance metadata. This metadata check does not verify the attestation signature. A mismatch fails the run without replacing an existing package. Check the tag and release assets before trying again.
+
+Distribution builds the archives twice under different time zones, using the commit time in UTC for every ZIP. Weekly and manual checks on main verify all nine published ZIPs against SHA256SUMS and rebuild them from the corresponding Git tag. To repeat the check, fetch the release tag, download all the ZIPs and SHA256SUMS to one empty folder and run `node scripts/release-zips.mjs v0.6.1 /path/to/folder` with the matching tag. Investigate a mismatch before publishing. Leave existing assets intact.
 
 The weekly Distribution workflow also compares the latest GitHub release tarball against npm. Run **Distribution** manually on main to check the installed clients, archives, hosted discovery and published package without creating a release.
 

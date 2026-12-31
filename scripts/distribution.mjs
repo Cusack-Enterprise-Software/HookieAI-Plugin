@@ -3,6 +3,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { archives } from "./release-zips.mjs";
 import { verifyPack } from "./verify-opencode.mjs";
 import { ROOT, SKILLS, version } from "./portable.mjs";
 import { TOOLS, MCP_URL } from "./build-packages.mjs";
@@ -10,8 +11,7 @@ import { TOOLS, MCP_URL } from "./build-packages.mjs";
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
 const tag = "v" + version();
 const sha = git("rev-parse", "HEAD");
-// Git treats a subtree as a bare tree and otherwise stamps it with the current time.
-const mtime = git("show", "-s", "--format=%cI", sha);
+const archive = archives(sha);
 if (process.argv[2] && process.argv[2] !== tag) throw Error("Release tag must match " + tag);
 if (git("status", "--porcelain", "--untracked-files=normal")) throw Error("Build from a clean checkout");
 const parent = join(ROOT, "dist");
@@ -24,11 +24,7 @@ const channels = {};
 for (const tool of ["claude", ...TOOLS]) {
   const file = "hookie-" + tool + "-" + version() + ".zip";
   const path = join(out, file);
-  const source = tool === "claude"
-    ? [sha, "--", ".claude-plugin", ".mcp.json", "skills", "commands", "hooks", "scripts/manifest.mjs",
-       "scripts/write-block.mjs", "README.md", "LICENSE", "NOTICE"]
-    : [sha + ":packages/" + tool];
-  git("archive", "--format=zip", "--mtime=" + mtime, "--prefix=hookie/", "-o", path, ...source);
+  writeFileSync(path, archive(tool));
   execFileSync("unzip", ["-tq", path]);
   const entries = execFileSync("unzip", ["-Z1", path], { encoding: "utf8" }).trim().split("\n");
   if (entries.some(e => !e.startsWith("hookie/") || e.includes("../")) ||
@@ -57,8 +53,7 @@ const png = readFileSync(logoFile);
 if (png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" || png.readUInt32BE(16) !== 400 || png.readUInt32BE(20) !== 400)
   throw Error("Expected a 400×400 Cline PNG");
 const skill = "hookie-handoff-" + version() + ".zip";
-git("archive", "--format=zip", "--mtime=" + mtime, "--prefix=hookie-handoff/",
-    "-o", join(out, skill), sha + ":clients/openclaw/hookie-handoff");
+writeFileSync(join(out, skill), archive("handoff"));
 execFileSync("unzip", ["-tq", join(out, skill)]);
 clients.openclaw = skill;
 const directory = join(ROOT, "packages/opencode");
