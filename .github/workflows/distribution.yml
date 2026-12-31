@@ -108,3 +108,24 @@ jobs:
         env:
           TAG: ${{ steps.current.outputs.tag }}
         run: node scripts/verify-opencode.mjs "$TAG" "$RUNNER_TEMP/published"
+  catalogs:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.tag && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Measure public source skills and Agentalog search visibility
+        run: node scripts/check-catalogs.mjs "$RUNNER_TEMP/catalogs.json"
+      - name: Keep observations including blocked checks
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: hookie-catalogs
+          path: ${{ runner.temp }}/catalogs.json
+          if-no-files-found: error
+          retention-days: 90
