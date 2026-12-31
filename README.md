@@ -1,4 +1,4 @@
-# Hookie plugins for Claude Code, Codex, OpenCode, Cursor, Factory Droid, Antigravity and GitHub Copilot
+# Hookie plugins for Claude Code, Codex, OpenCode, Cursor, Factory Droid, Antigravity, Kiro and GitHub Copilot
 
 [Hookie](https://hookie.ai) is the agent brain for your projects: memory, decisions and documents every
 agent shares, plus forms, webhooks and durable workflows. These plugins connect an agent tool to Hookie's
@@ -14,6 +14,9 @@ part of it.
 | Cursor | From a checkout, add `packages/cursor` as a local plugin or use its `mcp.json` in Cursor settings | [`packages/cursor`](packages/cursor) |
 | Factory Droid | `droid plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `droid plugin marketplace list` and `droid plugin install hookie@<registered-name>` | [`packages/factory`](packages/factory) |
 | GitHub Copilot | `copilot plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `copilot plugin install hookie@hookie` | [`packages/copilot`](packages/copilot) |
+| Kiro | In Powers, choose Add Custom Power, import from a folder and select the unpacked Kiro plugin directory | [`packages/kiro`](packages/kiro) |
+
+For Cline, Zed, Kilo Code and OpenClaw see the [client setup guide](llms-install.md).
 
 Every package carries the same skills (below) and registers Hookie's MCP server. The Claude plugin also
 has slash commands and lifecycle scripts: with it installed, Claude:

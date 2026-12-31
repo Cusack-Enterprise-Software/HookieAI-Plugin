@@ -192,10 +192,30 @@ Release notes (0.4.0): twelve skills with Hookie’s remote MCP server and OAuth
 ## Distribution from v0.5.0
 
 Update package.json and .claude-plugin/plugin.json together, run `npm run build:packages` and commit the generated output.
-On a clean checkout run `npm test` and `node scripts/distribution.mjs`. The printed directory contains seven plugin ZIPs, the npm tarball, SHA256SUMS, distribution.json and submission.md. Each ZIP has one hookie/ root. Use the Codex ZIP for new OpenAI reviews. Leave an existing review on its submitted version.
+On a clean checkout run `npm test` and `node scripts/distribution.mjs`. The printed directory contains the plugin ZIPs, the npm tarball, SHA256SUMS, distribution.json and submission.md. Each ZIP has one hookie/ root. Use the Codex ZIP for new OpenAI reviews. Leave an existing review on its submitted version.
 
 PRs validate installed local packages in temporary profiles. Main and weekly runs also check the official MCP record and protected-resource, DCR and PKCE metadata. A passing install does not verify a signed-in session. Test OAuth, read-only access and revocation on a disposable workspace before claiming full client support.
 
 Publish a GitHub release from a reviewed main commit with its exact vX.Y.Z tag. The existing publish-opencode.yml trusted publisher validates that tag, attaches the tested artifacts and publishes the same tarball via npm OIDC. Retry from main with the release tag after a failure. Existing asset bytes must match. No publisher tokens belong in the repository.
 
 Use the release's submission.md for exact version, SHA and the prefilled Copilot issue. Check the required declarations yourself. Submit the root repository to Claude and Cursor (the Cursor marketplace points at packages/cursor). Factory uses .factory-plugin/marketplace.json. Inspect the registered marketplace name before installation. For portable skills only, use `npx skills add Cusack-Enterprise-Software/HookieAI-Plugin/packages/cursor --list` and configure hosted MCP separately. Skills CLI discovery and GitHub MCP search results are independent of listing approval.
+
+## Additional channels from v0.6.0
+
+The Kiro ZIP uses the Agent Plugins format and includes a Power overview.
+Import its hookie folder in a clean Kiro profile and verify activation,
+browser OAuth and read-only project discovery before requesting a listing.
+
+The release also carries separate Cline, Zed and Kilo MCP settings and an
+OpenClaw handoff skill. Follow [the setup guide](llms-install.md). For Cline,
+first check for an existing listing and confirm the hosted service is eligible.
+The public plugin repository contains the client integration. The server runs
+on Hookie infrastructure. The generated issue link leaves the required test
+confirmations and the 400×400 PNG for the publisher. Only confirm the test
+after Cline has successfully followed this guide with an authorized test account.
+
+Use the Antigravity partner intake linked in submission.md after running
+`agy plugin validate --strict ./packages/antigravity`. The release checks
+cover manifest structure and assets. A vendor review or real OAuth session
+requires an authenticated client. For ClawHub, verify the publisher and name
+first and publish only the standalone skill folder.

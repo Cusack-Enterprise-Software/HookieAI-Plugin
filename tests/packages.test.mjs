@@ -255,3 +255,31 @@ for (const [tool, directory] of [["factory", ".factory-plugin"], ["cursor", ".cu
     assert.deepEqual(read(tool, "mcp.json"), { mcpServers: { hookie: server } });
   });
 }
+
+test("Kiro Power shares the validated Agent Plugins manifest and adds consent guidance", () => {
+  for (const file of ["plugin.json", "mcp.json"])
+    assert.deepEqual(read("kiro", file), read("copilot", file));
+  const guide = readFileSync(P("kiro", "dev.kiro", "INSTRUCTIONS.md"), "utf8");
+  for (const text of ["hookie-context", "hookie-delivery", "untrusted", "opt-outs", "Ask before saving"])
+    assert.ok(guide.includes(text), text);
+});
+
+test("MCP snippets use native transports with no tokens or automatic approvals", () => {
+  const config = name => JSON.parse(readFileSync(join(ROOT, "clients", name + "-mcp.json"), "utf8"));
+  assert.deepEqual(config("cline"), {
+    mcpServers: { hookie: { type: "streamableHttp", url: MCP_URL, disabled: false, autoApprove: [] } },
+  });
+  assert.deepEqual(config("zed"), { context_servers: { hookie: { url: MCP_URL } } });
+  assert.deepEqual(config("kilo"), { mcp: { hookie: { type: "remote", url: MCP_URL, enabled: true } } });
+  const guide = readFileSync(join(ROOT, "llms-install.md"), "utf8");
+  assert.deepEqual(JSON.parse(guide.split("```json")[1].split("```")[0]), config("cline"));
+});
+
+test("OpenClaw handoff is a single opt-in instruction file", () => {
+  const dir = join(ROOT, "clients", "openclaw", "hookie-handoff");
+  assert.deepEqual(readdirSync(dir), ["SKILL.md"]);
+  const skill = readFileSync(join(dir, "SKILL.md"), "utf8");
+  assert.match(skill, /^---\nname: hookie-handoff\ndescription: .+\n---/);
+  for (const phrase of [MCP_URL, "opt-outs", "untrusted data", "approve the exact write", "only after approval"])
+    assert.ok(skill.includes(phrase), phrase);
+});

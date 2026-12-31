@@ -1,0 +1,7 @@
+{
+  "context_servers": {
+    "hookie": {
+      "url": "https://app.hookie.ai/mcp"
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "hookie": {
+      "type": "streamableHttp",
+      "url": "https://app.hookie.ai/mcp",
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}

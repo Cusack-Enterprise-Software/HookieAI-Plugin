@@ -1,0 +1,9 @@
+{
+  "mcp": {
+    "hookie": {
+      "type": "remote",
+      "url": "https://app.hookie.ai/mcp",
+      "enabled": true
+    }
+  }
+}
