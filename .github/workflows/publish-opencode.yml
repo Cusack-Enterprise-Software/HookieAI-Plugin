@@ -84,18 +84,35 @@ jobs:
             exit 1
           fi
           if npm view "@hookieai/opencode@$version" version >/dev/null 2>&1; then
-            echo "@hookieai/opencode@$version is already on npm; nothing to publish."
+            echo "@hookieai/opencode@$version exists. Skipping upload and verifying the published bytes."
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Publish
         if: steps.check.outputs.skip != 'true'
         run: npm publish ./hookieai-opencode-*.tgz --ignore-scripts --access public --provenance
-      - name: Confirm
-        if: steps.check.outputs.skip != 'true'
+
+  verify-npm:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/verify-opencode.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v8
+        with:
+          name: hookie-distribution
+          path: assets
+      - name: Verify published OpenCode bytes and provenance metadata
+        env:
+          TAG: ${{ github.event.release.tag_name || inputs.tag }}
         run: |
-          for i in $(seq 1 30); do
-            v=$(npm view "@hookieai/opencode@${TAG#v}" version 2>/dev/null || true)
-            [ "v$v" = "$TAG" ] && { echo "npm now serves @hookieai/opencode@$v"; exit 0; }
-            sleep 10
-          done
-          echo "::error::npm does not show $TAG after 5 minutes (the publish itself may still have worked)"; exit 1
+          (cd assets && sha256sum -c SHA256SUMS)
+          node scripts/verify-opencode.mjs "$TAG" assets
