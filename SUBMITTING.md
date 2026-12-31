@@ -198,6 +198,12 @@ PRs validate installed local packages in temporary profiles. Main and weekly run
 
 Publish a GitHub release from a reviewed main commit with its exact vX.Y.Z tag. The existing publish-opencode.yml trusted publisher validates that tag, attaches the tested artifacts and publishes the same tarball via npm OIDC. Retry from main with the release tag after a failure. Existing asset bytes must match. No publisher tokens belong in the repository.
 
+After publishing or skipping an existing version, a separate read-only job downloads the public npm tarball and compares its bytes and SHA-512 integrity with the release artifact. It checks that npm reports SLSA v1 provenance metadata. This metadata check does not verify the attestation signature. A mismatch fails the run without replacing an existing package. Check the tag and release assets before trying again.
+
+The weekly Distribution workflow also compares the latest GitHub release tarball against npm. Run **Distribution** manually on main to check the installed clients, archives, hosted discovery and published package without creating a release.
+
+To repeat just the npm check on Node 24, download the release tarball to a directory and run `node scripts/verify-opencode.mjs v0.6.1 /path/to/directory` with the matching tag. The verifier uses anonymous requests to the public npm registry.
+
 Use the release's submission.md for exact version, SHA and the prefilled Copilot issue. Check the required declarations yourself. Submit the root repository to Claude and Cursor (the Cursor marketplace points at packages/cursor). Factory uses .factory-plugin/marketplace.json. Inspect the registered marketplace name before installation. For portable skills only, use `npx skills add Cusack-Enterprise-Software/HookieAI-Plugin/packages/cursor --list` and configure hosted MCP separately. Skills CLI discovery and GitHub MCP search results are independent of listing approval.
 
 ## Additional channels from v0.6.0

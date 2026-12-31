@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
   schedule:
     - cron: "23 5 * * 1"
   workflow_call:
@@ -80,7 +81,7 @@ jobs:
   discovery:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
         with:
@@ -90,3 +91,20 @@ jobs:
         with:
           node-version: 24
       - run: node scripts/check-discovery.mjs
+      - name: Fetch the current public release for the recurring check
+        if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.tag)
+        id: current
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag=$(gh release view --json tagName --jq .tagName)
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          file="hookieai-opencode-${tag#v}.tgz"
+          gh release download "$tag" --pattern "$file" --dir "$RUNNER_TEMP/published"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+      - name: Compare published OpenCode on GitHub and npm
+        if: steps.current.outputs.tag != ''
+        env:
+          TAG: ${{ steps.current.outputs.tag }}
+        run: node scripts/verify-opencode.mjs "$TAG" "$RUNNER_TEMP/published"
