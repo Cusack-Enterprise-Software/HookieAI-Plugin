@@ -1,0 +1,7 @@
+name: Hookie
+version: 1.0.0
+schema: v1
+mcpServers:
+  - name: Hookie
+    type: streamable-http
+    url: https://app.hookie.ai/mcp

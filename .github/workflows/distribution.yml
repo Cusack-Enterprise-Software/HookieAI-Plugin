@@ -27,6 +27,15 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - name: Check packaging tools and Continue settings
+        run: |
+          if ! command -v convert >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install --no-install-recommends -y imagemagick
+          fi
+          ruby -ryaml -e 'doc = YAML.safe_load_file("clients/continue-mcp.yaml")
+            abort "Invalid Continue config" unless doc.fetch("schema") == "v1" &&
+              doc.fetch("mcpServers") == [{"name"=>"Hookie", "type"=>"streamable-http", "url"=>"https://app.hookie.ai/mcp"}]'
       - name: Build and check release contents
         id: build
         env:

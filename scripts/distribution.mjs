@@ -36,7 +36,7 @@ for (const tool of ["claude", ...TOOLS]) {
   channels[tool] = { file, source: tool === "claude" ? "." : "packages/" + tool };
 }
 const clients = {};
-for (const client of ["cline", "zed", "kilo"]) {
+for (const client of ["cline", "zed", "kilo", "remote"]) {
   const file = client + "-mcp.json";
   const config = read("clients/" + file);
   const remote = (config.mcpServers ?? config.mcp ?? config.context_servers).hookie;
@@ -44,6 +44,17 @@ for (const client of ["cline", "zed", "kilo"]) {
   writeFileSync(join(out, file), JSON.stringify(config, null, 2) + "\n");
   clients[client] = file;
 }
+for (const client of ["junie", "windsurf", "devin"]) clients[client] = clients.remote;
+delete clients.remote;
+clients.continue = "continue-mcp.yaml";
+writeFileSync(join(out, clients.continue), readFileSync(join(ROOT, "clients", clients.continue)));
+const logo = "cline-logo.png";
+const logoFile = join(out, logo);
+execFileSync("convert", [join(ROOT, ".claude-plugin/icon.png"), "-resize", "400x400", "-strip",
+  "-define", "png:exclude-chunk=date,time", "PNG24:" + logoFile]);
+const png = readFileSync(logoFile);
+if (png.subarray(0, 8).toString("hex") !== "89504e470d0a1a0a" || png.readUInt32BE(16) !== 400 || png.readUInt32BE(20) !== 400)
+  throw Error("Expected a 400×400 Cline PNG");
 const skill = "hookie-handoff-" + version() + ".zip";
 git("archive", "--format=zip", "--mtime=" + mtime, "--prefix=hookie-handoff/",
     "-o", join(out, skill), sha + ":clients/openclaw/hookie-handoff");
@@ -78,13 +89,13 @@ const urls = {
   }),
   "GitHub MCP discovery": "https://github.com/mcp", "Skills discovery": "https://skills.sh/" + repo.toLowerCase(),
 };
-writeFileSync(join(out, "distribution.json"), JSON.stringify({ repo, tag, sha, server: MCP_URL, channels, clients, fields, urls }, null, 2) + "\n");
+writeFileSync(join(out, "distribution.json"), JSON.stringify({ repo, tag, sha, server: MCP_URL, channels, clients, artwork: { cline: logo }, fields, urls }, null, 2) + "\n");
 writeFileSync(join(out, "submission.md"), [
   "# Hookie " + tag, "", "Repository https://github.com/" + repo + "/tree/" + sha, "",
   plugin.description, "", "Hosted MCP " + MCP_URL + " (OAuth). Start read-only. Verify publisher and listing status before submission.", "",
   ...Object.entries(urls).map(([name, url]) => "- [" + name + "](" + url + ")"), "",
   ...Object.entries(fields).map(([key, value]) => "- " + key + " — " + value), "",
-  "Check Cline installation in a clean profile and provide its required 400×400 logo before signing the confirmations.", "",
+  "Test Cline in a clean profile and attach cline-logo.png (400×400) before signing the confirmations.", "",
   "Kiro users can import the unpacked Power. The OpenClaw skill requires a separate Hookie MCP connection.", "",
   "Droid users can add the repository directly. Check the registered name with droid plugin marketplace list.", "",
 ].join("\n"));

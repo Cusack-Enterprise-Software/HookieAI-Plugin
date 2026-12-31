@@ -41,6 +41,30 @@ Kilo configuration. Global settings live in `~/.config/kilo/kilo.jsonc`.
 Use the [MCP panel](https://kilo.ai/docs/features/mcp/using-mcp-in-kilo-code)
 to sign in.
 
+## Windsurf Cascade, Devin CLI and JetBrains Junie
+
+All three accept [remote-mcp.json](clients/remote-mcp.json). Merge only the
+`hookie` entry into the existing `mcpServers` object. Check for a shared
+configuration before adding the same server in two clients.
+
+- In [Windsurf Cascade](https://docs.devin.ai/windsurf/plugins/cascade/mcp),
+  use **Open MCP config file**, save and refresh the server list.
+- In [Devin CLI](https://docs.devin.ai/cli/extensibility/mcp/configuration),
+  use the dedicated MCP config on current versions. Alternatively run
+  `devin mcp add hookie --url https://app.hookie.ai/mcp` once.
+  Run `devin mcp login hookie` to authorize.
+- For [Junie CLI](https://junie.jetbrains.com/docs/junie-cli-mcp-configuration.html),
+  merge into `~/.junie/mcp/mcp.json` and check the `/mcp` view.
+
+## Continue
+
+In a trusted workspace save [continue-mcp.yaml](clients/continue-mcp.yaml)
+as `.continue/mcpServers/hookie.yaml`. Use Agent mode.
+The [Continue documentation](https://github.com/continuedev/continue/blob/main/docs/customize/deep-dives/mcp.mdx)
+describes the Streamable HTTP configuration. If your client cannot start
+browser OAuth, remove the block and use an OAuth-capable client.
+The config checks in CI do not test interactive authorization.
+
 ## OpenClaw
 
 Import the [hookie-handoff skill](clients/openclaw/hookie-handoff/SKILL.md)
