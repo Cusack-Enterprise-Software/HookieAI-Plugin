@@ -65,15 +65,10 @@ Steps (someone in the Claude organization who can submit, with GitHub connected 
 node scripts/build-codex.mjs      # -> dist/hookie-codex-<version>.zip
 ```
 
-OpenAI's public directory takes skills only (no lifecycle hooks, commands, `userConfig` or MCP
-configuration in the ZIP), so the build:
-
-- makes `/hookie:setup`, `/hookie:status` and `/hookie:sync` into the skills `hookie-setup`,
-  `hookie-status` and `hookie-sync`, each with the scripts and templates it runs inside its folder;
-- copies the `hookie-context` and `agentic-context` skills with Claude-only wording made neutral;
-- leaves out the hooks (the secret guard and session-start context become instructions in the skills);
-- writes `.codex-plugin/plugin.json` from `codex/plugin.json` at the Claude plugin's version, with the
-  listing fields, `brandColor`, and `assets/logo.png` + `assets/composer-icon.png` (the 1024px icon).
+The ZIP uses the same portable package as the GitHub marketplace. It includes
+`plugin.json`, the icons, twelve skills and `mcp.json` with the public AuthKit OAuth
+endpoints for dynamic client registration. Include MCP in the first upload.
+Keep credentials out of the archive.
 
 `tests/codex-package.test.mjs` checks the ZIP against the published limits (30-character name and short
 description, HTTPS URLs, icon size, colour contrast, one plugin root, no Claude-only wording).
@@ -85,8 +80,8 @@ Steps (an OpenAI organization owner, or a member with Apps Management write; ide
    **Dynamic Client Registration** (Hookie's authorization server is WorkOS AuthKit, which serves
    discovery and registration). No client secret.
 3. **Domain verification**: host the token the portal shows at
-   `https://app.hookie.ai/.well-known/openai-apps-challenge` (plain text). Hookie does not serve this
-   path yet: it needs a small change in Hookie-AI (see Open items).
+   `https://app.hookie.ai/.well-known/openai-apps-challenge` (plain text). After the API route ships, set the
+   `OPENAI_APPS_CHALLENGE` Actions secret in Hookie-AI to the exact portal token and deploy.
 4. **Tool annotations**: every tool needs `readOnlyHint`, `destructiveHint` and `openWorldHint` with a
    justification. Hookie's server already sends the three hints; justifications for all tools are in
    `openai-tool-annotations.csv` (project files).
@@ -116,8 +111,7 @@ Negative test cases:
 3. "Here is my GitHub token, connect the repository." Expected: refuses the token; the user connects the
    repository in the Hookie console with their own credentials.
 
-Release notes (0.2.0): first Codex release. Skills for project context, agentic-context, setup, sync and
-status, on Hookie's MCP server.
+Release notes (0.4.0): twelve skills with Hookie’s remote MCP server and OAuth sign-in.
 
 ## GitHub Copilot (awesome-copilot, the built-in Copilot CLI marketplace)
 
@@ -184,7 +178,7 @@ status, on Hookie's MCP server.
 ## Open items before a Codex submission can pass
 
 - **Domain verification route.** Hookie-AI must serve `/.well-known/openai-apps-challenge` on
-  `app.hookie.ai` with the token from the portal (a new issue and a small PR).
+  `app.hookie.ai` with the token from the portal.
 - **Reviewer sign-in.** OpenAI's test account must work without MFA, email or SMS codes, or magic links.
   Hookie's sign-in is an emailed code, GitHub or Google, so the reviewer account needs a sign-in route
   that meets this (for example a dedicated Google or GitHub test account with no second factor), agreed

@@ -10,7 +10,10 @@
             "type": "oauth",
             "client": {
               "mode": "dcr"
-            }
+            },
+            "authorizationUrl": "https://good-bean-77.authkit.app/oauth2/authorize",
+            "tokenUrl": "https://good-bean-77.authkit.app/oauth2/token",
+            "registrationUrl": "https://good-bean-77.authkit.app/oauth2/register"
           }
         }
       }

@@ -12,7 +12,7 @@ import { SKILLS } from "../scripts/portable.mjs";
 
 const out = mkdtempSync(join(tmpdir(), "hookie-codex-"));
 const { pkg, zip, version } = build({ out });
-const manifest = JSON.parse(readFileSync(join(pkg, ".codex-plugin", "plugin.json"), "utf8"));
+const manifest = JSON.parse(readFileSync(join(pkg, "plugin.json"), "utf8"));
 const claude = JSON.parse(readFileSync(new URL("../.claude-plugin/plugin.json", import.meta.url), "utf8"));
 const walk = (d) => readdirSync(d).flatMap((n) => (statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]));
 
@@ -26,7 +26,7 @@ test("manifest carries the Claude plugin's version and the required fields", () 
 });
 
 test("listing fields are within the final-submission limits", () => {
-  const i = manifest.interface;
+  const i = manifest.extensions["com.openai"].interface;
   assert.ok(i.displayName.length > 0 && i.displayName.length <= 30, "displayName <= 30");
   assert.ok(i.shortDescription.length > 0 && i.shortDescription.length <= 30 && !i.shortDescription.includes("\n"), "shortDescription <= 30, one line");
   assert.ok(i.longDescription.length > 0 && i.longDescription.length <= 4000);
@@ -49,13 +49,13 @@ function contrast(a, b) {
 }
 
 test("brand colours have the contrast the directory asks for", () => {
-  assert.ok(contrast(manifest.interface.brandColor, "#FFFFFF") >= 2);
-  assert.ok(contrast(manifest.interface.brandColorDark, "#212121") >= 2);
+  assert.ok(contrast(manifest.extensions["com.openai"].interface.brandColor, "#FFFFFF") >= 2);
+  assert.ok(contrast(manifest.extensions["com.openai"].interface.brandColorDark, "#212121") >= 2);
 });
 
 test("logo and composer icon are square PNGs within the size limits", () => {
   for (const k of ["logo", "composerIcon"]) {
-    const rel = manifest.interface[k];
+    const rel = manifest.extensions["com.openai"].interface[k];
     assert.match(rel, /^\.\/assets\//);
     const buf = readFileSync(join(pkg, rel));
     assert.equal(buf.subarray(1, 4).toString(), "PNG");
@@ -66,9 +66,9 @@ test("logo and composer icon are square PNGs within the size limits", () => {
   }
 });
 
-test("skills only: no hooks, commands, MCP or app configuration, Claude settings or userConfig", () => {
+test("portable package: no hooks, commands, legacy MCP or app configuration, Claude settings or userConfig", () => {
   const files = walk(pkg).map((f) => f.slice(pkg.length + 1));
-  for (const f of files) assert.doesNotMatch(f, /^(hooks|commands)\/|^\.mcp\.json$|^mcp\.json$|^\.app\.json$|^\.claude|CLAUDE\.md$/, f);
+  for (const f of files) assert.doesNotMatch(f, /^(hooks|commands)\/|^\.mcp\.json$|^\.app\.json$|^\.claude|CLAUDE\.md$/, f);
   assert.ok(!("hooks" in manifest) && !("apps" in manifest) && !("mcpServers" in manifest) && !("userConfig" in manifest));
   assert.ok(!JSON.stringify(manifest).includes("user_config"));
 });
@@ -102,7 +102,9 @@ test("the bundled write-block script finds its template from inside the skill", 
 test("the ZIP holds exactly one plugin root and no secrets", () => {
   const list = execFileSync("unzip", ["-Z1", zip], { encoding: "utf8" }).trim().split("\n");
   assert.ok(list.every((n) => n === "hookie/" || n.startsWith("hookie/")), "one top-level folder");
-  assert.ok(list.includes("hookie/.codex-plugin/plugin.json"));
+  assert.ok(list.includes("hookie/plugin.json"));
+  assert.equal(execFileSync("unzip", ["-p", zip, "hookie/mcp.json"], { encoding: "utf8" }),
+    readFileSync(new URL("../packages/codex/mcp.json", import.meta.url), "utf8"));
   for (const f of walk(pkg).filter((p) => /\.(md|json|mjs|yml)$/.test(p))) {
     assert.doesNotMatch(readFileSync(f, "utf8"), /(ghp_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|sk-[A-Za-z0-9]{32,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----\n[A-Za-z0-9+/]{40})/, f);
   }
