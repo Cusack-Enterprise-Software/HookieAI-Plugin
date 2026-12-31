@@ -143,8 +143,11 @@ Release notes (0.4.0): twelve skills with Hookie’s remote MCP server and OAuth
 
 - **What is submitted:** `packages/antigravity/` (`plugin.json` with every field the Marketplace
   requires, a 1024px square logo, three suggested prompts, `mcp_config.json`, `skills/`).
-- **Where:** validate with `agy plugin validate --strict packages/antigravity` (the `agy` CLI ships with
-  the Antigravity app; it could not be run here), then submit through Google's partner intake form,
+- **Validation** — Distribution checks the directory and the release ZIP with Google's CLI 1.6.7 in
+  strict mode. Weekly and manual runs also verify the latest published ZIP against its checksum.
+  To reproduce on Linux x64, run `bash scripts/check-antigravity.sh "$(node scripts/distribution.mjs)"`
+  from a clean checkout. The script verifies the CLI checksum and uses an empty profile.
+- **Where to submit** — Use Google's partner intake form,
   linked from the Build plugins page: https://forms.gle/2EX5RFYPoJe1UgxR9. Partner plugins are listed in
   the `antigravity-plugins-partners` catalog.
 - **Sign-in:** `mcp_config.json` names only the URL. Antigravity uses dynamic client registration when the
