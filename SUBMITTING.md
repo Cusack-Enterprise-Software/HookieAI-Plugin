@@ -264,6 +264,14 @@ confirmations for the publisher. Attach the 400×400 cline-logo.png built
 from the plugin icon with ImageMagick by the release job. Only confirm the test
 after Cline has successfully followed this guide with an authorized test account.
 
+Distribution checks the Cline settings against their checksum and loads
+the manual configuration with Cline Core 0.2.3. Cline CLI 3.0.77 removes
+the entry, adds it through the installer and removes it again. Both paths
+must resolve to the hosted Streamable HTTP endpoint and preserve another
+disabled server. Run `bash scripts/check-cline.sh /path/to/bundle` on Linux
+x64 with Node 24 and npm. The weekly and manual main runs test the public
+asset too. These checks use a temporary profile and stop before OAuth.
+
 Distribution checks the rebuilt OpenClaw ZIP and Kilo settings in temporary
 profiles. Manual runs on main and the weekly schedule repeat the checks on
 the latest GitHub release. OpenClaw 2026.12.25 installs the skill locally

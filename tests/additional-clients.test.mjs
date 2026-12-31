@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { checkCline } from "../scripts/check-cline.mjs";
 import { checkKilo, checkSkill } from "../scripts/check-additional.mjs";
 import { ROOT } from "../scripts/portable.mjs";
 
@@ -33,4 +34,23 @@ test("Kilo must resolve the intended server alongside an unchanged disabled entr
   for (const patch of [
     { enabled: false }, { type: "local" }, { url: "https://example.invalid/" }, { headers: {} },
   ]) assert.throws(() => checkKilo({ mcp: { other, hookie: { ...hookie, ...patch } } }, true));
+});
+
+test("Cline must resolve the remote transport and leave unrelated permissions intact", () => {
+  const { mcpServers: { hookie } } = JSON.parse(readFileSync(join(ROOT, "clients/cline-mcp.json")));
+  const transport = { type: hookie.type, url: hookie.url };
+  const other = { disabled: true, transport: { ...transport, url: "https://example.invalid/mcp" } };
+  const config = hookie => ({ mcpServers: { other, hookie } });
+  const raw = config(hookie);
+  const loaded = config({ transport, disabled: false });
+  const cli = config({ transport });
+  const removed = { mcpServers: { other } };
+  checkCline(raw, loaded, "snippet");
+  checkCline(cli, cli, "cli");
+  checkCline(removed, removed, "removed");
+  assert.throws(() => checkCline(config({ ...hookie, autoApprove: ["write"] }), loaded, "snippet"));
+  assert.throws(() => checkCline(raw, config({ transport: { ...transport, type: "sse" }, disabled: false }), "snippet"));
+  assert.throws(() => checkCline(cli, config({ transport: other.transport }), "cli"));
+  assert.throws(() => checkCline(cli, removed, "removed"));
+  assert.throws(() => checkCline(removed, { mcpServers: {} }, "removed"));
 });
