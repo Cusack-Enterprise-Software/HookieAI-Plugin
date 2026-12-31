@@ -4,6 +4,7 @@ import { lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync } 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { checkServer } from "./check-opencode-server.mjs";
 import { ROOT, SKILLS, version } from "./portable.mjs";
 
 const name = "@hookieai/opencode";
@@ -50,6 +51,8 @@ function compareTree(expected, actual) {
 }
 
 async function check(args) {
+  const server = args[0] === "--v2";
+  if (server) args = args.slice(1);
   const published = args.length !== 0;
   if (published) assert(args.length === 2 && /^v\d+\.\d+\.\d+$/.test(args[0]), "Pass a release tag and artifact directory");
   const release = published ? args[0].slice(1) : version();
@@ -73,7 +76,10 @@ async function check(args) {
   try {
     mkdirSync(project);
     run("git", ["init", "-q"]);
-    assert.equal(run("opencode", ["--version"]), cliVersion);
+    if (server) {
+      Object.assign(env, { SHELL: "/bin/bash", LANG: "C.UTF-8", OPENCODE_DISABLE_FILEWATCHER: "1" });
+      run("git", ["-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid", "commit", "-q", "--allow-empty", "-m", "Fixture"]);
+    } else assert.equal(run("opencode", ["--version"]), cliVersion);
     const archive = published
       ? resolve(args[1], "hookieai-opencode-" + release + ".tgz")
       : join(home, run("npm", ["pack", "--silent", "--ignore-scripts", "--pack-destination", home, join(ROOT, "packages/opencode")]));
@@ -83,6 +89,13 @@ async function check(args) {
     assert.equal(manifest.name, name);
     assert.equal(manifest.version, release);
     assert.equal(manifest.exports["."], "./index.js");
+    const skills = readdirSync(join(packed, "skills")).sort();
+    if (!published) assert.deepEqual(skills, SKILLS);
+    assert(skills.includes("hookie-setup"));
+    if (server) {
+      assert.equal(manifest.exports["./server"], "./server.js");
+      return await checkServer({ project, env, run, packed, release, published, names: skills, compareTree });
+    }
     const spec = published ? name + "@" + release : pathToFileURL(packed).href;
     run("opencode", ["plugin", spec]);
     verifyRegistration(json(join(project, ".opencode", "opencode.json")), spec);
@@ -90,9 +103,6 @@ async function check(args) {
       ? join(env.XDG_CACHE_HOME, "opencode/packages", spec, "node_modules", name)
       : packed;
     if (published) compareTree(packed, installed);
-    const skills = readdirSync(join(packed, "skills")).sort();
-    if (!published) assert.deepEqual(skills, SKILLS);
-    assert(skills.includes("hookie-setup"));
     await verifyPlugin((await import(pathToFileURL(join(installed, "index.js")).href)).default, skills);
     console.log("OpenCode " + cliVersion + " registered " + name + "@" + release + " (" +
       (published ? "npm, matched GitHub release" : "local npm pack") + "). Checked MCP and " + skills.length + " commands.");

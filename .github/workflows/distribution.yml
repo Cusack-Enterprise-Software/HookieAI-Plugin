@@ -93,6 +93,10 @@ jobs:
         run: |
           npm install --prefix "$RUNNER_TEMP/opencode-client" --ignore-scripts --no-fund --no-audit opencode-linux-x64@1.19.6
           PATH="$RUNNER_TEMP/opencode-client/node_modules/opencode-linux-x64/bin:$PATH" node scripts/check-opencode-client.mjs
+      - name: Activate packed skills in a private OpenCode 2 server
+        run: |
+          npm install --prefix "$RUNNER_TEMP/opencode-v2" --ignore-scripts --no-fund --no-audit @opencode/cli-linux-x64@2.7.0
+          PATH="$RUNNER_TEMP/opencode-v2/node_modules/@opencode/cli-linux-x64/bin:$PATH" node scripts/check-opencode-client.mjs --v2
       - name: Install pinned Codex CLI without lifecycle scripts
         run: |
           npm install --prefix "$RUNNER_TEMP/codex-client" --ignore-scripts --no-fund --no-audit @openai/codex@0.180.0
@@ -140,6 +144,13 @@ jobs:
           node scripts/verify-opencode.mjs "$TAG" "$RUNNER_TEMP/published"
           npm install --prefix "$RUNNER_TEMP/opencode-client" --ignore-scripts --no-fund --no-audit opencode-linux-x64@1.19.6
           PATH="$RUNNER_TEMP/opencode-client/node_modules/opencode-linux-x64/bin:$PATH" node scripts/check-opencode-client.mjs "$TAG" "$RUNNER_TEMP/published"
+      - name: Install, activate and remove the published package with OpenCode 2
+        if: steps.current.outputs.tag != ''
+        env:
+          TAG: ${{ steps.current.outputs.tag }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/opencode-v2" --ignore-scripts --no-fund --no-audit @opencode/cli-linux-x64@2.7.0
+          PATH="$RUNNER_TEMP/opencode-v2/node_modules/@opencode/cli-linux-x64/bin:$PATH" node scripts/check-opencode-client.mjs --v2 "$TAG" "$RUNNER_TEMP/published"
   catalogs:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.tag && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
