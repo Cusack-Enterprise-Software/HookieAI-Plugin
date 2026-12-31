@@ -12,7 +12,7 @@ part of it.
 | OpenCode | `"plugin": ["@hookieai/opencode"]` (OpenCode 1) or `"plugins": [...]` (OpenCode 2) in `opencode.json` | [`packages/opencode`](packages/opencode) |
 | Antigravity | `agy plugin install ./packages/antigravity` from a clone of this repository | [`packages/antigravity`](packages/antigravity) |
 | Cursor | From a checkout, add `packages/cursor` as a local plugin or use its `mcp.json` in Cursor settings | [`packages/cursor`](packages/cursor) |
-| Factory Droid | `droid plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `droid plugin marketplace list` and `droid plugin install hookie@<registered-name>` | [`packages/factory`](packages/factory) |
+| Factory Droid | `droid plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `droid plugin install hookie@HookieAI-Plugin`. For a renamed checkout, check `droid plugin marketplace list` | [`packages/factory`](packages/factory) |
 | GitHub Copilot | `copilot plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `copilot plugin install hookie@hookie` | [`packages/copilot`](packages/copilot) |
 | Kiro | In Powers, choose Add Custom Power, import from a folder and select the unpacked Kiro plugin directory | [`packages/kiro`](packages/kiro) |
 

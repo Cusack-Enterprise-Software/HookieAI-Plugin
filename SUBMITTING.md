@@ -136,8 +136,7 @@ Release notes (0.4.0): twelve skills with Hookie’s remote MCP server and OAuth
   - Notes for reviewers: Hookie is a paid service with a Free plan; the plugin signs in with the user's
     own Hookie account over OAuth and sends nothing anywhere else. (awesome-copilot asks paid-service
     submissions to read its [paid services guidance](https://github.com/github/awesome-copilot/discussions/968).)
-- **Before it is listed, anyone can install it** from the repository:
-  `copilot plugin install Cusack-Enterprise-Software/HookieAI-Plugin:packages/copilot`.
+- **Install from the public repository** with `copilot plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin` and `copilot plugin install hookie@hookie`. Copilot CLI 1.0.129 deprecates direct directory installs.
 
 ## Antigravity (Google's Antigravity Marketplace)
 
@@ -217,6 +216,14 @@ The weekly Distribution workflow also compares the latest GitHub release tarball
 To repeat just the npm check on Node 24, download the release tarball to a directory and run `node scripts/verify-opencode.mjs v0.6.1 /path/to/directory` with the matching tag. The verifier uses anonymous requests to the public npm registry.
 
 Use the release's submission.md for exact version, SHA and the prefilled Copilot issue. Check the required declarations yourself. Submit the root repository to Claude and Cursor (the Cursor marketplace points at packages/cursor). Factory uses .factory-plugin/marketplace.json. Inspect the registered marketplace name before installation. For portable skills only, use `npx skills add Cusack-Enterprise-Software/HookieAI-Plugin/packages/cursor --list` and configure hosted MCP separately. Skills CLI discovery and GitHub MCP search results are independent of listing approval.
+
+### Test Copilot and Factory installations
+
+The Distribution job runs `node scripts/check-marketplaces.mjs` with Copilot CLI 1.0.129 and Factory Droid 1.44.1 on the path. Each client starts with an empty temporary profile. Copilot uses the checkout directly, so the test checks its package path, version and enablement, toggles it and removes the marketplace. Droid copies its package, so the test checks every file and the installed commit before uninstalling.
+
+On the main branch, weekly and manual runs also use `node scripts/check-marketplaces.mjs --github`. This tests the public commands in the README. Both clones must resolve to the checked revision and each installed file must match its native package. Run this check locally at the current main commit. The public marketplace commands follow the default branch. If it changed during a check, repeat at the newer revision.
+
+The public Droid repository registers as `HookieAI-Plugin`. The display name is `hookie`. For a renamed checkout, get the registered name from the first column of `droid plugin marketplace list`. These tests do not sign in, run a model, send project information or establish directory approval.
 
 ### Test a Codex installation
 
