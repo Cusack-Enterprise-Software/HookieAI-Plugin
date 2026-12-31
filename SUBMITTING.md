@@ -206,6 +206,14 @@ To repeat just the npm check on Node 24, download the release tarball to a direc
 
 Use the release's submission.md for exact version, SHA and the prefilled Copilot issue. Check the required declarations yourself. Submit the root repository to Claude and Cursor (the Cursor marketplace points at packages/cursor). Factory uses .factory-plugin/marketplace.json. Inspect the registered marketplace name before installation. For portable skills only, use `npx skills add Cusack-Enterprise-Software/HookieAI-Plugin/packages/cursor --list` and configure hosted MCP separately. Skills CLI discovery and GitHub MCP search results are independent of listing approval.
 
+### Test a Codex installation
+
+The Distribution client job runs Codex CLI 0.180.0 in a temporary profile. It adds this checkout as a marketplace, checks the source and the sign-in policy, installs and enables Hookie, compares every cached file to `packages/codex`, and removes the plugin and marketplace. Scheduled runs and manual runs on main repeat the test against the public GitHub repository at the checked commit. The test does not use a model, sign in or call Hookie tools.
+
+With the pinned CLI on your PATH, run `node scripts/check-codex.mjs` from the checkout. Once the revision is available on GitHub, run `node scripts/check-codex.mjs --github` to check the remote source. Both commands use a disposable home directory and leave your normal profile alone.
+
+For your own installation, use `codex plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin` followed by `codex plugin add hookie@hookie`. Check `codex plugin list --marketplace hookie` and finish signing in when prompted. These commands install from Hookie's repository. OpenAI reviews the official directory listing separately.
+
 ### Weekly catalog checks
 
 The weekly run and **Distribution** dispatched on main also query skills.sh and Agentalog anonymously. Download `hookie-catalogs` from the run for the timestamped JSON observations, retained for 90 days. On Node 24 you can also run `node scripts/check-catalogs.mjs catalogs.json`. Keep the output outside your commit.

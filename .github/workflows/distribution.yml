@@ -78,6 +78,15 @@ jobs:
           npm install --prefix "$RUNNER_TEMP/clients" --no-fund --no-audit @anthropic-ai/claude-code@2.1.358 @github/copilot@1.0.129 @factory/cli@1.44.1 skills@1.13.1
           echo "$RUNNER_TEMP/clients/node_modules/.bin" >> "$GITHUB_PATH"
       - run: bash scripts/check-clients.sh
+      - name: Install pinned Codex CLI without lifecycle scripts
+        run: |
+          npm install --prefix "$RUNNER_TEMP/codex-client" --ignore-scripts --no-fund --no-audit @openai/codex@0.180.0
+          echo "$RUNNER_TEMP/codex-client/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Install, compare and remove the checkout with Codex
+        run: node scripts/check-codex.mjs
+      - name: Verify the public Codex marketplace at the checked revision
+        if: github.ref == 'refs/heads/main' && !inputs.tag && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+        run: node scripts/check-codex.mjs --github
   discovery:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
