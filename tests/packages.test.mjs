@@ -264,11 +264,20 @@ test("Kiro Power shares the validated Agent Plugins manifest and adds consent gu
     assert.ok(guide.includes(text), text);
 });
 
+test("Continue uses one remote OAuth endpoint and no embedded credential or local command", () => {
+  const block = readFileSync(join(ROOT, "clients/continue-mcp.yaml"), "utf8");
+  assert.equal(block, [
+    "name: Hookie", "version: 1.0.0", "schema: v1", "mcpServers:", "  - name: Hookie",
+    "    type: streamable-http", "    url: " + MCP_URL, "",
+  ].join("\n"));
+});
+
 test("MCP snippets use native transports with no tokens or automatic approvals", () => {
   const config = name => JSON.parse(readFileSync(join(ROOT, "clients", name + "-mcp.json"), "utf8"));
   assert.deepEqual(config("cline"), {
     mcpServers: { hookie: { type: "streamableHttp", url: MCP_URL, disabled: false, autoApprove: [] } },
   });
+  assert.deepEqual(config("remote"), { mcpServers: { hookie: { url: MCP_URL } } });
   assert.deepEqual(config("zed"), { context_servers: { hookie: { url: MCP_URL } } });
   assert.deepEqual(config("kilo"), { mcp: { hookie: { type: "remote", url: MCP_URL, enabled: true } } });
   const guide = readFileSync(join(ROOT, "llms-install.md"), "utf8");

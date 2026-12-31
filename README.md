@@ -16,7 +16,7 @@ part of it.
 | GitHub Copilot | `copilot plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `copilot plugin install hookie@hookie` | [`packages/copilot`](packages/copilot) |
 | Kiro | In Powers, choose Add Custom Power, import from a folder and select the unpacked Kiro plugin directory | [`packages/kiro`](packages/kiro) |
 
-For Cline, Zed, Kilo Code and OpenClaw see the [client setup guide](llms-install.md).
+For Cline, Zed, Kilo Code, Windsurf, Devin CLI, Junie, Continue and OpenClaw see the [client setup guide](llms-install.md).
 
 Every package carries the same skills (below) and registers Hookie's MCP server. The Claude plugin also
 has slash commands and lifecycle scripts: with it installed, Claude:

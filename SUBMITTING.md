@@ -211,7 +211,8 @@ OpenClaw handoff skill. Follow [the setup guide](llms-install.md). For Cline,
 first check for an existing listing and confirm the hosted service is eligible.
 The public plugin repository contains the client integration. The server runs
 on Hookie infrastructure. The generated issue link leaves the required test
-confirmations and the 400×400 PNG for the publisher. Only confirm the test
+confirmations for the publisher. Attach the 400×400 cline-logo.png built
+from the plugin icon with ImageMagick by the release job. Only confirm the test
 after Cline has successfully followed this guide with an authorized test account.
 
 Use the Antigravity partner intake linked in submission.md after running

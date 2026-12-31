@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.1
+
+- Package remote MCP settings for Windsurf Cascade, Devin CLI, Junie and Continue. Verify the Continue YAML structure and build the Cline review logo in the release job.
+
+## 0.6.0
+
+- Add a Kiro Power, standalone OpenClaw handoff skill, Cline, Zed and Kilo settings, Cline review form and reproducible release builds.
+
 ## 0.5.0
 
 - Add native Cursor, Factory Droid and GitHub Copilot catalogs. Package twelve portable skills and the hosted OAuth connection without Claude hooks.
