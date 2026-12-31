@@ -206,6 +206,12 @@ To repeat just the npm check on Node 24, download the release tarball to a direc
 
 Use the release's submission.md for exact version, SHA and the prefilled Copilot issue. Check the required declarations yourself. Submit the root repository to Claude and Cursor (the Cursor marketplace points at packages/cursor). Factory uses .factory-plugin/marketplace.json. Inspect the registered marketplace name before installation. For portable skills only, use `npx skills add Cusack-Enterprise-Software/HookieAI-Plugin/packages/cursor --list` and configure hosted MCP separately. Skills CLI discovery and GitHub MCP search results are independent of listing approval.
 
+### Weekly catalog checks
+
+The weekly run and **Distribution** dispatched on main also query skills.sh and Agentalog anonymously. Download `hookie-catalogs` from the run for the timestamped JSON observations, retained for 90 days. On Node 24 you can also run `node scripts/check-catalogs.mjs catalogs.json`. Keep the output outside your commit.
+
+The check looks for each source skill under the exact repository in the first 100 branded results. It checks both Agentalog records and the first ten hits for each of seven searches. Each query counts once at its best rank. All matching entries must be live and point to Hookie's hosted MCP endpoint. A missing branded result, missing source skill or incorrect listing fails the check. An absent result for a general task is recorded as a miss. An unavailable search is marked blocked and has no rank. These measurements stay separate from recommendations, successful connections and first actions. Catalog checks run independently of publishing.
+
 ## Additional channels from v0.6.0
 
 The Kiro ZIP uses the Agent Plugins format and includes a Power overview.
