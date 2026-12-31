@@ -8,7 +8,7 @@ part of it.
 | Agent tool | Install | Package |
 | --- | --- | --- |
 | Claude Code, Cowork | `/plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `/plugin install hookie@hookie` | this repository's root |
-| Codex | `codex plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then install **hookie** from `/plugins` | [`packages/codex`](packages/codex) |
+| Codex | `codex plugin marketplace add Cusack-Enterprise-Software/HookieAI-Plugin`, then `codex plugin add hookie@hookie` or install **hookie** from `/plugins` | [`packages/codex`](packages/codex) |
 | OpenCode | `"plugin": ["@hookieai/opencode"]` (OpenCode 1) or `"plugins": [...]` (OpenCode 2) in `opencode.json` | [`packages/opencode`](packages/opencode) |
 | Antigravity | `agy plugin install ./packages/antigravity` from a clone of this repository | [`packages/antigravity`](packages/antigravity) |
 | Cursor | From a checkout, add `packages/cursor` as a local plugin or use its `mcp.json` in Cursor settings | [`packages/cursor`](packages/cursor) |
