@@ -7,7 +7,12 @@ ask for approval before changing settings, and leave automatic tool approval off
 
 ## Cline
 
-Open MCP Servers in Cline and choose Configure MCP Servers. For CLI use
+For Cline CLI 3.0.77, first check whether `hookie` is already configured.
+If it is absent, run `cline mcp add hookie https://app.hookie.ai/mcp --transport streamableHttp`
+and review the wizard. Leave automatic approval off. To remove the entry,
+run `cline mcp remove hookie`. Check access in Hookie separately to revoke it.
+
+For manual setup, open MCP Servers and choose Configure MCP Servers. For CLI use
 `~/.cline/data/settings/cline_mcp_settings.json` or the user's configured path.
 Merge [cline-mcp.json](clients/cline-mcp.json) into the settings.
 
