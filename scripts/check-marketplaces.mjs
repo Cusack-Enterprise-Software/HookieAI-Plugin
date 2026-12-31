@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, globSync, mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -29,6 +29,16 @@ export function verifyDroid(listing, id, revision) {
   const rows = stripVTControlCharacters(listing).split(/\r?\n/).map(line => line.trim().split(/\s+/))
     .filter(([name]) => name.startsWith("hookie@"));
   assert.deepEqual(rows, revision === null ? [] : [[id, "Enabled", "user", revision.slice(0, 12)]]);
+}
+
+function droidCache(factory) {
+  let dir = join(factory, "cache");
+  for (let depth = 0; depth < 3; depth++) {
+    const entries = readdirSync(dir, { withFileTypes: true }).filter(entry => entry.isDirectory());
+    assert.equal(entries.length, 1, "Expected one isolated Droid installation");
+    dir = join(dir, entries[0].name);
+  }
+  return dir;
 }
 
 function exercise(client, remote) {
@@ -69,10 +79,7 @@ function exercise(client, remote) {
     let cache;
     let evidence = "live checkout path";
     if (!live) {
-      const caches = copilot ? [join(home, ".copilot/installed-plugins/hookie/hookie")]
-        : globSync("*/*/*", { cwd: join(factory, "cache") }).map(path => join(factory, "cache", path));
-      assert.equal(caches.length, 1, "Expected one isolated install");
-      cache = caches[0];
+      cache = copilot ? join(home, ".copilot/installed-plugins/hookie/hookie") : droidCache(factory);
       assert.equal(realpathSync(cache), cache, "Unexpected link in the installed plugin path");
       evidence = comparePackage(join(ROOT, "packages", copilot ? "copilot" : "factory"), cache) + " files";
     }
