@@ -227,6 +227,12 @@ To repeat just the npm check on Node 24, download the release tarball to a direc
 
 Use the release's submission.md for exact version, SHA and the prefilled Copilot issue. Check the required declarations yourself. Submit the root repository to Claude and Cursor (the Cursor marketplace points at packages/cursor). Factory uses .factory-plugin/marketplace.json. Inspect the registered marketplace name before installation. For portable skills only, use `npx skills add Cusack-Enterprise-Software/HookieAI-Plugin/packages/cursor --list` and configure hosted MCP separately. Skills CLI discovery and GitHub MCP search results are independent of listing approval.
 
+### CI runners
+
+Use disposable Linux x64 runners labeled `hookie-isolated` for this public repository. Each job needs a clean machine without access to internal services, cloud metadata, deployment credentials or shared caches. Restrict the private deployment runner group to private repositories. A label alone does not isolate a machine.
+
+Preinstall Git, GitHub CLI, curl, jq, Python 3, Ruby with YAML, ImageMagick with `convert`, zip, unzip and tar. The jobs select their Node versions and install pinned clients. Only the release job that authenticates to npm uses a GitHub-hosted runner, as required by [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/).
+
 ### Test Copilot and Factory installations
 
 The Distribution job runs `node scripts/check-marketplaces.mjs` with Copilot CLI 1.0.129 and Factory Droid 1.44.1 on the path. Each client starts with an empty temporary profile. Copilot uses the checkout directly, so the test checks its package path, version and enablement, toggles it and removes the marketplace. Droid copies its package, so the test checks every file and the installed commit before uninstalling.
