@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   bundles:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, hookie-isolated]
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
@@ -31,8 +31,8 @@ jobs:
       - name: Check packaging tools and Continue settings
         run: |
           if ! command -v convert >/dev/null; then
-            sudo apt-get update
-            sudo apt-get install --no-install-recommends -y imagemagick
+            echo "::error::The runner image needs ImageMagick with the convert command."
+            exit 1
           fi
           ruby -ryaml -e 'doc = YAML.safe_load_file("clients/continue-mcp.yaml")
             abort "Invalid Continue config" unless doc.fetch("schema") == "v1" &&
@@ -87,7 +87,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
   clients:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, hookie-isolated]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
@@ -128,7 +128,7 @@ jobs:
         run: node scripts/check-codex.mjs --github
   discovery:
     if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, hookie-isolated]
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v7
@@ -201,7 +201,7 @@ jobs:
         run: node scripts/check-discovery.mjs --review
   catalogs:
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && !inputs.tag && github.ref == 'refs/heads/main')
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, hookie-isolated]
     timeout-minutes: 6
     steps:
       - uses: actions/checkout@v7

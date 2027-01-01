@@ -30,7 +30,7 @@ jobs:
 
   assets:
     needs: validate
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, hookie-isolated]
     permissions:
       contents: write
     steps:
@@ -60,6 +60,7 @@ jobs:
     permissions:
       contents: read
       id-token: write
+    # npm requires a GitHub-hosted identity for this release-only OIDC exchange.
     runs-on: ubuntu-latest
     environment: npm
     env:
@@ -93,7 +94,7 @@ jobs:
 
   verify-npm:
     needs: publish
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, Linux, X64, hookie-isolated]
     timeout-minutes: 12
     permissions:
       contents: read
