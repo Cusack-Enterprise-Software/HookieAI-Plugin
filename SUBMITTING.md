@@ -249,6 +249,21 @@ The weekly run and **Distribution** dispatched on main also query skills.sh and 
 
 The check looks for each source skill under the exact repository in the first 100 branded results. It checks both Agentalog records and the first ten hits for each of seven searches. Each query counts once at its best rank. All matching entries must be live and point to Hookie's hosted MCP endpoint. A missing branded result, missing source skill or incorrect listing fails the check. An absent result for a general task is recorded as a miss. An unavailable search is marked blocked and has no rank. These measurements stay separate from recommendations, successful connections and first actions. Catalog checks run independently of publishing.
 
+The artifact also includes `directories.json`. Run
+`node scripts/check-directories.mjs` to repeat those checks. The existing
+[Glama connector](https://glama.ai/mcp/connectors/io.github.bcusack1996/hookie)
+should use OAuth and point directly to Hookie. Check it before creating a
+second record. The GitHub MCP Registry check compares the exact namespace,
+transport and endpoint when it finds a match.
+
+[PulseMCP](https://www.pulsemcp.com/api/docs) receives only the public
+search term `hookie`. The [Smithery sitemap](https://www.smithery.ai/sitemap.xml)
+check counts branded server paths. Smithery [retired its proxy](https://www.smithery.ai/future).
+Use the hosted Hookie URL. A candidate in either source needs manual review.
+An empty search covers only the returned results. It does not rule out a private
+submission. A failed request or changed response format is recorded as blocked.
+The checks do not claim a listing, connect a workspace or send a submission.
+
 ## Additional channels from v0.6.0
 
 The Kiro ZIP uses the Agent Plugins format and includes a Power overview.
