@@ -255,6 +255,15 @@ The Kiro ZIP uses the Agent Plugins format and includes a Power overview.
 Import its hookie folder in a clean Kiro profile and verify activation,
 browser OAuth and read-only project discovery before requesting a listing.
 
+Run `bash scripts/check-kiro-continue.sh /path/to/bundle` on Linux x64
+with Node 24. For a published release, append its tag and use a checkout
+that has fetched the tag. Distribution verifies the ZIP matches Git,
+installs it using Kiro CLI 3.14.0 in a disposable profile, compares the
+installed files and checks that uninstall preserves a second Power.
+It also checks Continue’s YAML with @continuedev/config-yaml 1.42.0 and
+verifies the resulting HTTP transport. The weekly and manual main runs
+repeat both tests against the current release. Neither check starts a chat.
+
 The release also carries separate Cline, Zed and Kilo MCP settings and an
 OpenClaw handoff skill. Follow [the setup guide](llms-install.md). For Cline,
 first check for an existing listing and confirm the hosted service is eligible.

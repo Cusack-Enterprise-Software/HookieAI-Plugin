@@ -60,6 +60,10 @@ jobs:
         env:
           BUNDLE: ${{ steps.build.outputs.path }}
         run: bash scripts/check-antigravity.sh "$BUNDLE"
+      - name: Install the Kiro Power and load the Continue configuration
+        env:
+          BUNDLE: ${{ steps.build.outputs.path }}
+        run: bash scripts/check-kiro-continue.sh "$BUNDLE"
       - name: Install and remove Hookie with Cline in a clean profile
         env:
           BUNDLE: ${{ steps.build.outputs.path }}
@@ -138,7 +142,7 @@ jobs:
           tag=$(gh release view --json tagName --jq .tagName)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
           file="hookieai-opencode-${tag#v}.tgz"
-          gh release download "$tag" --pattern "$file" --pattern '*.zip' --pattern kilo-mcp.json --pattern cline-mcp.json --pattern SHA256SUMS --dir "$RUNNER_TEMP/published"
+          gh release download "$tag" --pattern "$file" --pattern '*.zip' --pattern kilo-mcp.json --pattern cline-mcp.json --pattern continue-mcp.yaml --pattern SHA256SUMS --dir "$RUNNER_TEMP/published"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
       - name: Compare every release ZIP with the tagged Git source
         if: steps.current.outputs.tag != ''
@@ -150,6 +154,11 @@ jobs:
         env:
           TAG: ${{ steps.current.outputs.tag }}
         run: bash scripts/check-antigravity.sh "$RUNNER_TEMP/published" "$TAG"
+      - name: Verify the published Kiro Power and Continue configuration
+        if: steps.current.outputs.tag != ''
+        env:
+          TAG: ${{ steps.current.outputs.tag }}
+        run: bash scripts/check-kiro-continue.sh "$RUNNER_TEMP/published" "$TAG"
       - name: Verify published Cline settings and the CLI installation path
         if: steps.current.outputs.tag != ''
         run: bash scripts/check-cline.sh "$RUNNER_TEMP/published"
