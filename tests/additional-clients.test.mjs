@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { checkCline } from "../scripts/check-cline.mjs";
+import { checkContinue, checkPowers } from "../scripts/check-kiro-continue.mjs";
 import { checkKilo, checkSkill } from "../scripts/check-additional.mjs";
 import { ROOT } from "../scripts/portable.mjs";
 
@@ -53,4 +54,25 @@ test("Cline must resolve the remote transport and leave unrelated permissions in
   assert.throws(() => checkCline(cli, config({ transport: other.transport }), "cli"));
   assert.throws(() => checkCline(cli, removed, "removed"));
   assert.throws(() => checkCline(removed, { mcpServers: {} }, "removed"));
+});
+
+test("Kiro adds and removes exactly one Hookie Power and preserves its neighbor", () => {
+  const registry = (...names) => ({ installedPowers: names.map(name => ({ name })) });
+  checkPowers(registry("other", "hookie"), true);
+  checkPowers(registry("other"), false);
+  for (const names of [["hookie"], ["other"], ["hookie", "hookie", "other"], ["other", "another"]])
+    assert.throws(() => checkPowers(registry(...names), true));
+  assert.throws(() => checkPowers(registry("other", "hookie"), false));
+});
+
+test("Continue rejects transport drift, conversion warnings and unexpected headers", () => {
+  const url = "https://app.hookie.ai/mcp";
+  const row = { name: "Hookie", type: "streamable-http", url };
+  const block = { name: "Hookie", version: "1.0.0", schema: "v1", mcpServers: [row] };
+  const result = { name: "Hookie", jsonConfig: { url, type: "http" }, warnings: [] };
+  checkContinue(block, result);
+  assert.throws(() => checkContinue({ ...block, mcpServers: [row, row] }, result));
+  assert.throws(() => checkContinue(block, { ...result, warnings: ["legacy"] }));
+  for (const patch of [{ type: "sse" }, { url: "https://example.invalid" }, { headers: {} }])
+    assert.throws(() => checkContinue(block, { ...result, jsonConfig: { ...result.jsonConfig, ...patch } }));
 });

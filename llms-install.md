@@ -5,6 +5,20 @@ Choose one setup below. No local server, shell command, API key or authorization
 header is required. Keep the user's existing servers. Merge just the Hookie entry,
 ask for approval before changing settings, and leave automatic tool approval off.
 
+## Kiro
+
+Download the Kiro ZIP from [Hookie releases](https://github.com/Cusack-Enterprise-Software/HookieAI-Plugin/releases)
+and verify its checksum against `SHA256SUMS`. Extract the ZIP. In a local
+terminal, use `kiro-cli powers install ./hookie` from the folder containing
+the extracted directory. Check the path first so Kiro uses the local copy.
+You can also import that directory in the IDE. Follow the
+[Kiro installation guide](https://kiro.dev/docs/powers/installation/)
+to connect the MCP server and check permissions. Approve sign-in in the browser
+and confirm read access to the intended project before sharing anything.
+
+To remove the Power locally, run `kiro-cli powers uninstall hookie`. Revoke
+the connected agent in Hookie separately if you are finished using it.
+
 ## Cline
 
 For Cline CLI 3.0.77, first check whether `hookie` is already configured.
@@ -70,7 +84,7 @@ as `.continue/mcpServers/hookie.yaml`. Use Agent mode.
 The [Continue documentation](https://github.com/continuedev/continue/blob/main/docs/customize/deep-dives/mcp.mdx)
 describes the Streamable HTTP configuration. If your client cannot start
 browser OAuth, remove the block and use an OAuth-capable client.
-The config checks in CI do not test interactive authorization.
+CI loads this block with Continue’s own parser and checks the HTTP transport. Browser authorization requires an interactive session.
 
 ## OpenClaw
 
