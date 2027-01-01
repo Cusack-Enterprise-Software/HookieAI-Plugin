@@ -71,9 +71,12 @@ configuration before adding the same server in two clients.
 - In [Windsurf Cascade](https://docs.devin.ai/windsurf/plugins/cascade/mcp),
   use **Open MCP config file**, save and refresh the server list.
 - In [Devin CLI](https://docs.devin.ai/cli/extensibility/mcp/configuration),
-  use the dedicated MCP config on current versions. Alternatively run
-  `devin mcp add hookie --url https://app.hookie.ai/mcp` once.
-  Run `devin mcp login hookie` to authorize.
+  open the Git project and use `.devin/mcp_config.local.json` for a local
+  entry, or run `devin mcp add hookie --url https://app.hookie.ai/mcp` once.
+  Run `devin mcp login hookie` to authorize. Use `devin mcp disable hookie`
+  to pause the connection and `devin mcp enable hookie` to restore it.
+  `devin mcp remove hookie` removes the local entry. Revoke the grant in
+  Hookie to end access.
 - For [Junie CLI](https://junie.jetbrains.com/docs/junie-cli-mcp-configuration.html),
   merge into `~/.junie/mcp/mcp.json` and check the `/mcp` view.
 

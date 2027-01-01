@@ -76,3 +76,20 @@ test("Continue rejects transport drift, conversion warnings and unexpected heade
   for (const patch of [{ type: "sse" }, { url: "https://example.invalid" }, { headers: {} }])
     assert.throws(() => checkContinue(block, { ...result, jsonConfig: { ...result.jsonConfig, ...patch } }));
 });
+
+test("Devin preserves local scope, HTTP settings and disabled neighbors", async () => {
+  const { checkDevin } = await import("../scripts/check-devin.mjs");
+  const other = { url: "https://example.invalid/mcp", disabled: true };
+  const { mcpServers: { hookie } } = JSON.parse(readFileSync(join(ROOT, "clients/remote-mcp.json")));
+  const config = entry => ({ mcpServers: { other, hookie: entry } });
+  const cli = { ...hookie, transport: "http" };
+  checkDevin(config(hookie), "manual");
+  checkDevin(config(cli), "cli");
+  checkDevin(config({ ...cli, disabled: true }), "cli", true);
+  checkDevin({ mcpServers: { other } }, "removed");
+  assert.throws(() => checkDevin(config(cli), "removed"));
+  assert.throws(() => checkDevin(config(hookie), "manual", true));
+  assert.throws(() => checkDevin({ mcpServers: { hookie: cli } }, "cli"));
+  for (const patch of [{ transport: "sse" }, { headers: {} }, { url: other.url }, { disabled: true }])
+    assert.throws(() => checkDevin(config({ ...cli, ...patch }), "cli"));
+});

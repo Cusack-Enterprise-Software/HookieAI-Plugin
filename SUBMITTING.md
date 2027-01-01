@@ -264,6 +264,13 @@ It also checks Continue’s YAML with @continuedev/config-yaml 1.42.0 and
 verifies the resulting HTTP transport. The weekly and manual main runs
 repeat both tests against the current release. Neither check starts a chat.
 
+For Devin CLI, Distribution checks the checksum of `remote-mcp.json` and
+loads it in a temporary Git project. Devin CLI 3000.18.13 disables, enables
+and removes Hookie, then repeats the checks after adding Hookie from the
+command line. The other server stays disabled. Weekly and manual main runs
+repeat this against the public asset. OAuth and signed-in plugin management
+still need a separate account check.
+
 The release also carries separate Cline, Zed and Kilo MCP settings and an
 OpenClaw handoff skill. Follow [the setup guide](llms-install.md). For Cline,
 first check for an existing listing and confirm the hosted service is eligible.
