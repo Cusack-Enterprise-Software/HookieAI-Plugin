@@ -68,6 +68,10 @@ jobs:
         env:
           BUNDLE: ${{ steps.build.outputs.path }}
         run: bash scripts/check-devin.sh "$BUNDLE"
+      - name: Verify local MCP discovery and removal with Junie CLI
+        env:
+          BUNDLE: ${{ steps.build.outputs.path }}
+        run: bash scripts/check-junie.sh "$BUNDLE"
       - name: Install and remove Hookie with Cline in a clean profile
         env:
           BUNDLE: ${{ steps.build.outputs.path }}
@@ -166,6 +170,9 @@ jobs:
       - name: Verify published settings in a local Devin CLI project
         if: steps.current.outputs.tag != ''
         run: bash scripts/check-devin.sh "$RUNNER_TEMP/published"
+      - name: Verify published Junie settings with a loopback MCP server
+        if: steps.current.outputs.tag != ''
+        run: bash scripts/check-junie.sh "$RUNNER_TEMP/published"
       - name: Verify published Cline settings and the CLI installation path
         if: steps.current.outputs.tag != ''
         run: bash scripts/check-cline.sh "$RUNNER_TEMP/published"

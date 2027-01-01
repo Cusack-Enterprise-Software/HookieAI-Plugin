@@ -271,6 +271,15 @@ command line. The other server stays disabled. Weekly and manual main runs
 repeat this against the public asset. OAuth and signed-in plugin management
 still need a separate account check.
 
+Junie CLI 26.12.2 (4327.12) reads the documented user settings in a
+temporary profile. After verifying the checksum and production URL, the
+check substitutes a loopback address. Junie must initialize both servers
+and request their tools. After removing Hookie it must discover only the
+other server. The local model endpoint reports no models. No tool or model
+is invoked. Run `bash scripts/check-junie.sh /path/to/bundle` on Linux x64
+with Node 24. Weekly and manual main runs repeat this check against the
+published settings. Test OAuth and permissions in a signed-in client.
+
 The release also carries separate Cline, Zed and Kilo MCP settings and an
 OpenClaw handoff skill. Follow [the setup guide](llms-install.md). For Cline,
 first check for an existing listing and confirm the hosted service is eligible.
