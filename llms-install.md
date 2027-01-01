@@ -78,7 +78,10 @@ configuration before adding the same server in two clients.
   `devin mcp remove hookie` removes the local entry. Revoke the grant in
   Hookie to end access.
 - For [Junie CLI](https://junie.jetbrains.com/docs/junie-cli-mcp-configuration.html),
-  merge into `~/.junie/mcp/mcp.json` and check the `/mcp` view.
+  merge into `~/.junie/mcp/mcp.json` and check the `/mcp` view. Junie CLI
+  26.12.2 reads this file at startup. To remove Hookie, delete only the
+  `hookie` entry from `mcpServers` and restart Junie. Revoke access in
+  Hookie separately.
 
 ## Continue
 

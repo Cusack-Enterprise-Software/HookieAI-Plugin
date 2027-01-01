@@ -93,3 +93,27 @@ test("Devin preserves local scope, HTTP settings and disabled neighbors", async 
   for (const patch of [{ transport: "sse" }, { headers: {} }, { url: other.url }, { disabled: true }])
     assert.throws(() => checkDevin(config({ ...cli, ...patch }), "cli"));
 });
+
+test("Junie checks the published endpoint before substituting loopback", async () => {
+  const { junieServers } = await import("../scripts/check-junie.mjs");
+  const config = JSON.parse(readFileSync(join(ROOT, "clients/remote-mcp.json")));
+  assert.deepEqual(junieServers(config, 3177), {
+    other: { url: "http://127.0.0.1:3177/other" },
+    hookie: { url: "http://127.0.0.1:3177/hookie" },
+  });
+  for (const patch of [{ url: "https://example.invalid" }, { headers: {} }, { command: "npm" }])
+    assert.throws(() => junieServers({ mcpServers: { hookie: { ...config.mcpServers.hookie, ...patch } } }, 3177));
+  assert.throws(() => junieServers({ mcpServers: { ...config.mcpServers, other: {} } }, 3177));
+});
+
+test("Junie requires discovery on the right servers and rejects tool calls", async () => {
+  const { checkDiscovery } = await import("../scripts/check-junie.mjs");
+  const other = ["initialize", "notifications/initialized", "tools/list"];
+  checkDiscovery({ other, hookie: other }, true);
+  checkDiscovery({ other, hookie: [] }, false);
+  for (const hookie of [[], other.slice(0, 2), [...other].reverse(), [...other, "tools/call"]])
+    assert.throws(() => checkDiscovery({ other, hookie }, true));
+  assert.throws(() => checkDiscovery({ other, hookie: other }, false));
+  assert.throws(() => checkDiscovery({ other: [], hookie: [] }, false));
+  assert.throws(() => checkDiscovery({ other, hookie: [], unexpected: true }, false));
+});
